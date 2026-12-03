@@ -18,6 +18,7 @@ export interface Post {
   authorName: string
   categories: CategoryResponse[]
   thumbnailUrl: string | null
+  images?: { id: number; url: string; publicId: string | null }[]
   publishedAt: string | null
   isPublished: boolean
   viewCount: number

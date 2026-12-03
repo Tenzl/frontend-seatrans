@@ -11,7 +11,7 @@ import {
   ArrowRight,
   X
 } from 'lucide-react'
-import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps'
+import { ComposableMap, Marker } from 'react-simple-maps'
 import { useIntersectionObserver } from '@/shared/hooks/useIntersectionObserver'
 import { MorphingPopover, MorphingPopoverContent } from '@/shared/components/ui/morphing-popover'
 import {
@@ -20,24 +20,24 @@ import {
   type UnmappedCoverageProvince
 } from '@/modules/landing/services/coverageService'
 
-const MapGeographies = memo(function MapGeographies({ geoData }: { geoData: object }) {
+interface OperationsMap {
+  width: number
+  height: number
+  projectionConfig: { center: [number, number]; scale: number }
+  paths: [provinceCode: string, path: string][]
+}
+
+const MapGeographies = memo(function MapGeographies({ paths }: { paths: OperationsMap['paths'] }) {
   return (
-    <Geographies geography={geoData}>
-      {({ geographies }) => geographies.map((geo) => (
-        <Geography
-          key={geo.rsmKey}
-          geography={geo}
-          fill="#e0f2fe"
-          stroke="#1a54b4"
-          strokeWidth={0.5}
-          style={{
-            default: { outline: 'none' },
-            hover: { outline: 'none', fill: '#bae6fd' },
-            pressed: { outline: 'none' }
-          }}
+    <g fill="#e0f2fe" stroke="#1a54b4" strokeWidth={0.5}>
+      {paths.map(([code, path]) => (
+        <path
+          key={code}
+          d={path}
+          className="rsm-geography hover:fill-[#bae6fd] active:fill-[#e0f2fe]"
         />
       ))}
-    </Geographies>
+    </g>
   )
 })
 
@@ -84,7 +84,7 @@ export function Coverage() {
   const [hoveredProvince, setHoveredProvince] = useState<number | null>(null)
   const [popupHoveredProvince, setPopupHoveredProvince] = useState<number | null>(null)
   const [selectedPort, setSelectedPort] = useState<{ provinceName: string; portName: string } | null>(null)
-  const [geoData, setGeoData] = useState<object | null>(null)
+  const [geoData, setGeoData] = useState<OperationsMap | null>(null)
   const [geoError, setGeoError] = useState(false)
   const [coverageError, setCoverageError] = useState(false)
   const [coverageLoading, setCoverageLoading] = useState(true)
@@ -137,9 +137,10 @@ export function Coverage() {
 
     const loadGeoData = async () => {
       try {
-        const response = await fetch('/geo/newvn.json', { signal: controller.signal })
+        const response = await fetch('/geo/operations-map.json', { signal: controller.signal })
         if (!response.ok) throw new Error(`Map geometry returned ${response.status}`)
-        const data = await response.json()
+        const data: OperationsMap = await response.json()
+        if (!data?.paths?.length) throw new Error('Map paths are missing')
         if (!controller.signal.aborted) setGeoData(data)
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -228,7 +229,7 @@ export function Coverage() {
             </div>
 
             {/* Right - Interactive Map */}
-            <div className={`relative ${isInView ? 'scale-in stagger-1' : 'opacity-0'}`}>
+            <div className="relative">
               <Card className="p-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -244,12 +245,12 @@ export function Coverage() {
                     {geoData ? (
                       <ComposableMap
                         projection="geoMercator"
-                        projectionConfig={{ center: [107, 16], scale: 3000 }}
-                        width={800}
-                        height={850}
+                        projectionConfig={geoData.projectionConfig}
+                        width={geoData.width}
+                        height={geoData.height}
                         className="w-full h-auto"
                       >
-                        <MapGeographies geoData={geoData} />
+                        <MapGeographies paths={geoData.paths} />
 
                         {/* Province Markers */}
                         {provinces.map((province) => (
@@ -268,16 +269,16 @@ export function Coverage() {
                                 setSelectedProvince(province.id)
                                 setHoveredProvince(province.id)
                               }}
-                              className="cursor-pointer"
+                              className="group/marker cursor-pointer"
                             >
-                              {/* Pulsating Rings */}
+                              {/* Pulse on interaction so idle markers can stay flat. */}
                               <circle
                                 r={13}
                                 fill="none"
                                 stroke="#2ECC71"
                                 strokeWidth={2}
                                 opacity={0.6}
-                                className="animate-ping"
+                                className="motion-safe:group-hover/marker:animate-ping"
                               />
 
                               {/* Main Marker Circle */}
@@ -286,7 +287,7 @@ export function Coverage() {
                                 fill="#2ECC71"
                                 stroke="#fff"
                                 strokeWidth={2}
-                                className="transition-all hover:scale-110"
+                                className="motion-safe:transition-transform motion-safe:group-hover/marker:scale-110"
                               />
 
                               {/* HOVER MESSAGE BUBBLE */}
@@ -338,7 +339,7 @@ export function Coverage() {
                         ))}
                       </ComposableMap>
                     ) : (
-                      <div className="flex h-[520px] flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+                      <div className="flex aspect-[16/17] w-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
                         <p>{geoError ? 'Map could not be loaded.' : 'Loading map...'}</p>
                         {geoError && (
                           <button type="button" className="text-primary underline" onClick={() => setGeoRetryKey((key) => key + 1)}>

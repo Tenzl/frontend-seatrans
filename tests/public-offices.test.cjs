@@ -18,7 +18,7 @@ function session(payload, status = 200) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText
   const module = { exports: {} }
-  const context = vm.createContext({ module, exports: module.exports })
+  const context = vm.createContext({ module, exports: module.exports, URL })
   vm.runInContext(`(function(require,module,exports){${source}\n})`, context)((name) => {
     if (name === '@/shared/utils/apiClient') return { apiClient }
     if (name === '@/shared/config/api.config') return { API_CONFIG: { OFFICES: { ACTIVE: '/offices/active' } } }
@@ -56,6 +56,21 @@ test('office map prefers precise backend coordinates and falls back to address',
   const service = session({ success: true, data: [] })
   assert.equal(service.getOfficeMapQuery(office), '13.7629,109.2191')
   assert.equal(service.getOfficeMapQuery({ ...office, latitude: null, longitude: null, coordinates: { lat: null, lng: null } }), office.address)
+})
+
+test('office map embeds the saved place listing and keeps its original Maps link', () => {
+  const service = session({ success: true, data: [] })
+  const mapUrl = 'https://www.google.com/maps/place/Head+Office/data=!1s0x123:0x42!3d13.7629!4d109.2191'
+  const links = service.getOfficeMapLinks({ ...office, mapUrl })
+  assert.equal(links.placeUrl, mapUrl)
+  assert.equal(new URL(links.embedUrl).searchParams.get('cid'), '66')
+})
+
+test('office map uses the coordinate pin when there is no saved place listing', () => {
+  const service = session({ success: true, data: [] })
+  const links = service.getOfficeMapLinks({ ...office, mapUrl: 'https://unrelated.example/maps?q=13.7629,109.2191' })
+  assert.equal(new URL(links.embedUrl).searchParams.get('q'), '13.7629,109.2191')
+  assert.equal(new URL(links.placeUrl).hostname, 'www.google.com')
 })
 
 test('public offices reject failed or malformed responses', async () => {

@@ -178,7 +178,7 @@ export function Partners() {
           <div
             className={`relative rounded-2xl border border-border/60 bg-card/50 py-10 md:py-12 landing-card-shadow ${isInView ? 'fade-rise stagger-1' : 'opacity-0'}`}
           >
-            <LogoCarousel columnCount={4} logos={partnersLogos} />
+            <LogoCarousel columnCount={4} logos={partnersLogos} active={isInView} />
           </div>
         </div>
       </section>

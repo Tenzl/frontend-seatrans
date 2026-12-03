@@ -107,20 +107,22 @@ LogoColumn.displayName = 'LogoColumn'
 interface LogoCarouselProps {
   columnCount?: number
   logos: Logo[]
+  active?: boolean
 }
 
-export function LogoCarousel({ columnCount = 2, logos }: LogoCarouselProps) {
+export function LogoCarousel({ columnCount = 2, logos, active = true }: LogoCarouselProps) {
   const [logoSets, setLogoSets] = useState<Logo[][]>([])
   const [currentTime, setCurrentTime] = useState(0)
 
   const updateTime = useCallback(() => {
-    setCurrentTime((prevTime) => prevTime + 100)
+    setCurrentTime((prevTime) => prevTime + 200)
   }, [])
 
   useEffect(() => {
-    const intervalId = setInterval(updateTime, 100)
+    if (!active) return
+    const intervalId = setInterval(updateTime, 200)
     return () => clearInterval(intervalId)
-  }, [updateTime])
+  }, [active, updateTime])
 
   useEffect(() => {
     const distributedLogos = distributeLogos(logos, columnCount)

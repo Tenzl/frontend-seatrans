@@ -56,3 +56,33 @@ export function getOfficeMapQuery(office: Office): string {
   }
   return office.address?.trim() || ''
 }
+
+function parseSavedMapsUrl(value: string | null): URL | null {
+  if (!value) return null
+
+  try {
+    const url = new URL(value)
+    const mapsHost = /^maps\.google\.(?:com|com\.vn)$/.test(url.hostname)
+    const sharedMapsPath = /^(?:www\.)?google\.(?:com|com\.vn)$/.test(url.hostname) &&
+      (url.pathname === '/maps' || url.pathname.startsWith('/maps/'))
+    return url.protocol === 'https:' && (mapsHost || sharedMapsPath) ? url : null
+  } catch {
+    return null
+  }
+}
+
+export function getOfficeMapLinks(office: Office) {
+  const savedUrl = parseSavedMapsUrl(office.mapUrl)
+  const query = encodeURIComponent(getOfficeMapQuery(office))
+
+  // A saved place link contains the listing identifier used by the map's place card.
+  const placeHex = savedUrl?.pathname.match(/!1s0x[\da-f]+:(0x[\da-f]{1,16})(?=[!/]|$)/i)?.[1]
+  const savedCid = savedUrl?.searchParams.get('cid')
+  const cid = placeHex ? BigInt(placeHex).toString() : savedCid
+  const embedTarget = cid && /^\d+$/.test(cid) ? `cid=${cid}` : query && `q=${query}`
+
+  return {
+    embedUrl: embedTarget ? `https://maps.google.com/maps?${embedTarget}&z=16&output=embed` : '',
+    placeUrl: savedUrl?.href ?? (query ? `https://www.google.com/maps/search/?api=1&query=${query}` : ''),
+  }
+}

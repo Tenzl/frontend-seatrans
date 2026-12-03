@@ -73,7 +73,7 @@ export function FieldGallery() {
           </p>
         ) : (
           <>
-            <PublicGalleryGrid images={gallery.images} />
+            <PublicGalleryGrid images={gallery.images} captionOverlay />
             <div className="mt-8 flex justify-center">
               <Button asChild className="min-h-11">
                 <Link href={`/services/${service.slug}#service-gallery`}>
