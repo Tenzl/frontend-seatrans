@@ -1,184 +1,206 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
-import { Search, MapPin, Navigation, Waves, ShieldAlert, Ship } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowRight, ChevronDown, Search, Ship, X } from 'lucide-react'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
 import { Input } from '@/shared/components/ui/input'
-import { Badge } from '@/shared/components/ui/badge'
-import { Separator } from '@/shared/components/ui/separator'
-import { getPortById, PORTS } from './portData'
-
-const BLUR_KEYWORD = 'restricted'
+import { getPortById, PORTS, type PortInfo } from './portData'
+import styles from './PortInformation.module.css'
 
 interface PortInformationClientProps {
   portId?: string
 }
 
-export default function PortInformationClient({ portId }: PortInformationClientProps) {
+function portName(port: PortInfo) {
+  return port.name.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+}
+
+function searchableName(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/[\s-]+/g, ' ')
+    .trim()
+}
+
+function PortDirectory({ selectedPort }: { selectedPort: PortInfo }) {
   const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const keyword = searchableName(query)
+  const filteredPorts = PORTS.filter((port) => searchableName(port.name).includes(keyword))
 
-  const filteredPorts = useMemo(() => {
-    const keyword = query.trim().toLowerCase()
-    if (!keyword) {
-      return PORTS
-    }
+  return (
+    <aside className={styles.directory} aria-label="Port directory">
+      <h2 className={styles.directoryTitle}>Port directory</h2>
+      <button
+        className={styles.directoryToggle}
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="port-directory-controls"
+        onClick={() => setExpanded((current) => !current)}
+      >
+        <Search aria-hidden="true" />
+        <span>Find a port</span>
+        <ChevronDown aria-hidden="true" />
+      </button>
 
-    return PORTS.filter((port) => port.name.toLowerCase().includes(keyword))
-  }, [query])
+      <div id="port-directory-controls" className={styles.directoryContent} data-expanded={expanded}>
+        <div className={styles.search}>
+          <Search aria-hidden="true" className={styles.searchIcon} />
+          <Input
+            ref={inputRef}
+            type="search"
+            aria-label="Search by port name"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search ports"
+          />
+          {query && (
+            <button
+              className={styles.clearSearch}
+              type="button"
+              aria-label="Clear port search"
+              onClick={() => {
+                setQuery('')
+                inputRef.current?.focus()
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
+        {filteredPorts.length ? (
+          <nav aria-label="Ports">
+            <ul className={styles.portList}>
+              {filteredPorts.map((port) => (
+                <li key={port.id}>
+                  <Link
+                    href={`/port-information/${port.id}`}
+                    aria-current={selectedPort.id === port.id ? 'true' : undefined}
+                    className={styles.portLink}
+                    onClick={() => setExpanded(false)}
+                  >
+                    <span>
+                      <strong>{portName(port)}</strong>
+                      <small>{port.status === 'updating' ? 'Updating' : 'Published'}</small>
+                    </span>
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : (
+          <p className={styles.noResults} role="status">No matching ports. Try another name.</p>
+        )}
+      </div>
+    </aside>
+  )
+}
+
+function PortSheet({ port }: { port: PortInfo }) {
+  const updating = port.status === 'updating'
+  const publishedPort = PORTS.find((item) => item.status === 'ready')
+  const facts = [
+    ['Port location', port.location],
+    ['Pilot boarding position', port.pilotBoardingPosition],
+    ['Port access channel', port.accessChannel],
+    ['Tide regime', port.tideRegime],
+  ]
+
+  return (
+    <article className={styles.sheet} aria-labelledby="selected-port-heading">
+      <header className={styles.sheetHeader}>
+        <h2 id="selected-port-heading">{portName(port)}</h2>
+        <span className={styles.status}>{updating ? 'Updating' : 'Published'}</span>
+      </header>
+
+      {updating ? (
+        <div className={styles.pending}>
+          <h3>Port information is being updated</h3>
+          <p>Navigation notes, berth information and restrictions will appear when published.</p>
+          {publishedPort && (
+            <Link href={`/port-information/${publishedPort.id}`} className={styles.textLink}>
+              View {portName(publishedPort)} <ArrowRight aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className={styles.sheetBody}>
+          <section aria-labelledby="navigation-heading">
+            <h3 id="navigation-heading">Navigation and tides</h3>
+            <dl className={styles.facts}>
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className={styles.detailSection} aria-labelledby="berths-heading">
+            <h3 id="berths-heading">Main berths</h3>
+            <ul className={styles.berthList}>
+              {port.mainBerths.map((berth) => (
+                <li key={berth}><Ship aria-hidden="true" /> <span>{berth}</span></li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={styles.detailSection} aria-labelledby="restrictions-heading">
+            <h3 id="restrictions-heading">Port restrictions</h3>
+            <ul className={styles.restrictions}>
+              {port.restrictions.map((restriction) => (
+                <li key={restriction}>
+                  {restriction.split(/(restricted)/gi).map((part, index) =>
+                    part.toLowerCase() === 'restricted'
+                      ? <span key={index} className="blur-sm select-none">{part}</span>
+                      : part
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+    </article>
+  )
+}
+
+export default function PortInformationClient({ portId }: PortInformationClientProps) {
   const selectedPort = getPortById(portId)
 
   return (
-    <main className="relative overflow-hidden py-10 md:py-14">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-sky-300/15 blur-3xl" />
+    <main className={styles.page}>
+      <header className={styles.masthead}>
+        <div className={`${styles.container} ${styles.mastheadContent}`}>
+          <div>
+            <h1>Port information</h1>
+            <p>Nautical notes, berth details and operating limits for ports in Vietnam.</p>
+          </div>
+
+          <div className={styles.mastheadImage}>
+            <Image
+              src="/services/maritime-inquiry.webp"
+              alt=""
+              fill
+              sizes="(max-width: 767px) 1px, (max-width: 1023px) 340px, 420px"
+            />
+          </div>
+        </div>
+      </header>
+
+      <div className={`${styles.container} ${styles.workspace}`}>
+        <PortDirectory key={selectedPort.id} selectedPort={selectedPort} />
+        <PortSheet port={selectedPort} />
       </div>
-
-      <section className="container space-y-6">
-        <div className="rounded-2xl border bg-card/70 p-6 backdrop-blur md:p-8">
-          <p className="text-xs font-semibold tracking-[0.22em] text-muted-foreground">PUBLIC DATA CENTER</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">PORT INFORMATION</h1>
-          <p className="mt-3 max-w-2xl text-sm text-muted-foreground md:text-base">
-            Browse key nautical notes and operational limits by port. Use the right-hand search panel to quickly switch between ports.
-          </p>
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
-          <Card className="border-primary/15 bg-card/90">
-            <CardHeader className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <CardTitle className="text-2xl md:text-3xl">{selectedPort.name} PORT INFORMATION</CardTitle>
-                <Badge variant={selectedPort.status === 'ready' ? 'default' : 'outline'}>
-                  {selectedPort.status === 'ready' ? 'Published' : 'Updating'}
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
-                <InfoBlock icon={MapPin} label="Port Location" value={selectedPort.location} />
-                <InfoBlock
-                  icon={Navigation}
-                  label="Pilot Boarding Position"
-                  value={selectedPort.pilotBoardingPosition}
-                />
-                <InfoBlock icon={Ship} label="Port Access Channel" value={selectedPort.accessChannel} />
-                <InfoBlock icon={Waves} label="Tide Regime" value={selectedPort.tideRegime} />
-              </div>
-
-              <Separator />
-
-              <section className="space-y-3">
-                <h2 className="text-lg font-semibold">AVAILABLE MAIN BERTHS</h2>
-                <ul className="space-y-2 text-sm md:text-base">
-                  {selectedPort.mainBerths.map((berth) => (
-                    <li key={berth} className="rounded-lg border bg-muted/40 px-3 py-2">
-                      {berth}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="space-y-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold">
-                  <ShieldAlert className="h-5 w-5 text-amber-600" />
-                  PORT RESTRICTION
-                </h2>
-                <ul className="list-disc space-y-2 pl-5 text-sm md:text-base">
-                  {selectedPort.restrictions.map((item) => (
-                    <li key={item}>{renderBlurKeyword(item)}</li>
-                  ))}
-                </ul>
-              </section>
-            </CardContent>
-          </Card>
-
-          <Card className="h-fit border-primary/20 bg-card/90">
-            <CardHeader>
-              <CardTitle className="text-lg">Search Ports</CardTitle>
-            </CardHeader>
-
-            <CardContent className="space-y-4">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by port name..."
-                  className="pl-9"
-                />
-              </div>
-
-              <div className="max-h-[460px] space-y-2 overflow-auto pr-1">
-                {filteredPorts.length === 0 ? (
-                  <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                    No matching ports. Try another keyword.
-                  </p>
-                ) : (
-                  filteredPorts.map((port) => {
-                    const active = selectedPort.id === port.id
-
-                    return (
-                      <Link
-                        key={port.id}
-                        href={`/port-information/${port.id}`}
-                        className={`block w-full rounded-xl border px-3 py-3 text-left no-underline text-foreground transition ${
-                          active
-                            ? 'border-primary bg-primary/10 ring-1 ring-primary/25'
-                            : 'border-border hover:border-primary/40 hover:bg-muted/60'
-                        }`}
-                      >
-                        <p className="font-medium">{port.name}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {port.status === 'ready' ? 'Detailed information available' : 'Content is being updated'}
-                        </p>
-                      </Link>
-                    )
-                  })
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
     </main>
   )
-}
-
-interface InfoBlockProps {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: string
-}
-
-function InfoBlock({ icon: Icon, label, value }: InfoBlockProps) {
-  return (
-    <div className="rounded-lg border bg-muted/35 p-4">
-      <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <Icon className="h-4 w-4" />
-        {label}
-      </p>
-      <p className="text-sm leading-relaxed md:text-base">{value}</p>
-    </div>
-  )
-}
-
-function renderBlurKeyword(text: string) {
-  const pattern = new RegExp(`(${BLUR_KEYWORD})`, 'gi')
-  const parts = text.split(pattern)
-
-  return parts.map((part, index) => {
-    if (part.toLowerCase() === BLUR_KEYWORD) {
-      return (
-        <span key={`${part}-${index}`} className="blur-sm select-none">
-          {part}
-        </span>
-      )
-    }
-
-    return <span key={`${part}-${index}`}>{part}</span>
-  })
 }
