@@ -46,3 +46,13 @@
 
   For deeper guidance, see `FRONTEND_API_STANDARDIZATION_GUIDE.md` in the project root.
 
+
+  ## Update the operations map
+
+  From the frontend directory, run `npm run coverage:sync` after changing ports
+  or provinces. The command reads `API_PROXY_TARGET` from the environment or
+  `.env.local`. To use a different backend, pass its origin explicitly, for
+  example `npm run coverage:sync -- https://api.seatrans.com`.
+
+  Review and include the updated `src/modules/landing/services/coverageSnapshot.json`
+  in the next frontend build. The homepage renders the map from this file.

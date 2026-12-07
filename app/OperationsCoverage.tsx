@@ -1,16 +1,23 @@
 import { Coverage } from "@/modules/landing/components/public/Coverage";
-import { getInitialOperationsCoverage } from "@/modules/landing/services/coverage.server";
+import type { CoverageNetwork } from "@/modules/landing/services/coverageService";
+import snapshot from "@/modules/landing/services/coverageSnapshot.json";
 import operationsMap from "../public/geo/operations-map.json";
 
 const { width, height, projectionConfig, paths } = operationsMap;
 const [longitude, latitude] = projectionConfig.center;
 
-export async function OperationsCoverage() {
-  const initial = await getInitialOperationsCoverage();
+const network: CoverageNetwork = {
+  ...snapshot.network,
+  mapped: snapshot.network.mapped.map(({ coordinates: [x, y], ...province }) => ({
+    ...province,
+    coordinates: [x, y],
+  })),
+};
 
+export function OperationsCoverage() {
   return (
     <Coverage
-      initial={initial}
+      network={network}
       width={width}
       height={height}
       projectionConfig={{ center: [longitude, latitude], scale: projectionConfig.scale }}

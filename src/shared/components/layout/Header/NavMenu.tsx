@@ -25,8 +25,9 @@ export default function NavMenu({ menu, light = false }: NavMenuProps) {
   const pathname = usePathname()
 
   const lightItem = light
-    ? 'text-white/85 transition-colors hover:bg-white/10 hover:text-white focus:bg-white/10 focus:text-white data-[state=open]:bg-white/10 data-[state=open]:text-white'
+    ? 'text-white/85 hover:bg-white/10 hover:text-white focus:bg-white/10 focus:text-white focus-visible:outline-white data-[state=open]:bg-white/10 data-[state=open]:text-white data-[state=open]:hover:bg-white/10 data-[state=open]:focus:bg-white/10'
     : ''
+  const headerItem = cn('bg-transparent', lightItem)
 
   return (
     <NavigationMenu>
@@ -35,18 +36,18 @@ export default function NavMenu({ menu, light = false }: NavMenuProps) {
           <NavigationMenuItem key={item.id}>
             {item.subMenu && item.subMenu.length > 0 ? (
               <>
-                <NavigationMenuTrigger className={cn('bg-transparent text-sm font-medium', lightItem)}>
+                <NavigationMenuTrigger className={headerItem}>
                   {item.title}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
+                  <ul className="grid w-[500px] grid-cols-2 gap-3 p-4 lg:w-[600px]">
                     {item.subMenu.map((child) => (
                       <li key={child.id}>
                         <NavigationMenuLink asChild>
                           <Link
                             href={child.path ?? '#'}
                             className={cn(
-                              'block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
+                              'block select-none space-y-1 rounded-md p-3 leading-none no-underline transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                               pathname === child.path && 'bg-accent/50'
                             )}
                           >
@@ -72,8 +73,7 @@ export default function NavMenu({ menu, light = false }: NavMenuProps) {
                   href={item.path ?? '#'}
                   className={cn(
                     navigationMenuTriggerStyle(),
-                    'bg-transparent text-sm font-medium',
-                    lightItem,
+                    headerItem,
                     pathname === item.path && (light ? 'text-white' : 'text-primary')
                   )}
                 >

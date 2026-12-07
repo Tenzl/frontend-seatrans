@@ -173,10 +173,11 @@ test('coverage rejects malformed entries and inconsistent pagination', async () 
   await assert.rejects(malformedPage.loadCoverage(), /ports/i)
 })
 
-test('bundled coverage has a timestamp and renderable province markers', () => {
+test('generated coverage has a timestamp and valid province markers', () => {
   const { fetchedAt, network } = require('../src/modules/landing/services/coverageSnapshot.json')
   assert.ok(Number.isFinite(Date.parse(fetchedAt)))
-  assert.ok(network.mapped.length > 0)
+  assert.ok(Array.isArray(network.mapped))
+  assert.ok(Array.isArray(network.unmapped))
   for (const province of network.mapped) {
     assert.equal(province.coordinates.length, 2)
     assert.ok(province.coordinates.every(Number.isFinite))

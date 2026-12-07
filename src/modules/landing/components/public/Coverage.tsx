@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Card } from "@/shared/components/ui/card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Clock, Shield, Headphones, Anchor, ArrowRight, X } from "lucide-react";
@@ -10,24 +10,10 @@ import {
   MorphingPopover,
   MorphingPopoverContent,
 } from "@/shared/components/ui/morphing-popover";
-import type { MappedCoverageProvince } from "@/modules/landing/services/coverageService";
-import {
-  getBrowserCoverage,
-  getServerBrowserCoverage,
-  refreshCoverage,
-  rememberCoverage,
-  subscribeToCoverage,
-} from "@/modules/landing/services/coverage.client";
-import {
-  isFreshCoverage,
-  type CoverageSnapshot,
-} from "@/modules/landing/services/coverageSnapshot";
-
-const coverageTimeFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
+import type {
+  CoverageNetwork,
+  MappedCoverageProvince,
+} from "@/modules/landing/services/coverageService";
 
 function PortPopup({
   province,
@@ -72,33 +58,19 @@ function PortPopup({
 }
 
 export function Coverage({
-  initial,
+  network,
   children,
   width,
   height,
   projectionConfig,
 }: {
-  initial: { snapshot: CoverageSnapshot; stale: boolean };
+  network: CoverageNetwork;
   children: ReactNode;
   width: number;
   height: number;
   projectionConfig: { center: [number, number]; scale: number };
 }) {
-  const browserCoverage = useSyncExternalStore(
-    subscribeToCoverage,
-    getBrowserCoverage,
-    getServerBrowserCoverage,
-  );
-  const snapshot = browserCoverage &&
-    Date.parse(browserCoverage.fetchedAt) > Date.parse(initial.snapshot.fetchedAt)
-      ? browserCoverage
-      : initial.snapshot;
-  const stale =
-    (snapshot === initial.snapshot && initial.stale) ||
-    (browserCoverage !== null && !isFreshCoverage(snapshot));
-  const { mapped: provinces, unmapped: unmappedProvinces } = snapshot.network;
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState(false);
+  const { mapped: provinces, unmapped: unmappedProvinces } = network;
   const [selectedProvince, setSelectedProvince] = useState<number | null>(null);
   const [hoveredProvince, setHoveredProvince] = useState<number | null>(null);
   const [popupHoveredProvince, setPopupHoveredProvince] = useState<
@@ -153,26 +125,6 @@ export function Coverage({
   useEffect(() => {
     return () => clearHoverHideTimeout();
   }, []);
-
-  useEffect(() => {
-    if (!initial.stale) rememberCoverage(initial.snapshot);
-  }, [initial]);
-
-  useEffect(() => {
-    if (stale) void refreshCoverage().catch(() => undefined);
-  }, [stale]);
-
-  const retryCoverage = async () => {
-    setRefreshing(true);
-    setRefreshError(false);
-    try {
-      await refreshCoverage(true);
-    } catch {
-      setRefreshError(true);
-    } finally {
-      setRefreshing(false);
-    }
-  };
 
   return (
     <div ref={ref}>
@@ -418,29 +370,6 @@ export function Coverage({
                       </MorphingPopoverContent>
                     </MorphingPopover>
                   </div>
-                  {stale && (
-                    <div className="space-y-1 text-sm text-muted-foreground">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p>
-                          Coverage last updated{" "}
-                          <time dateTime={snapshot.fetchedAt}>
-                            {coverageTimeFormat.format(new Date(snapshot.fetchedAt))} UTC
-                          </time>
-                        </p>
-                        <button
-                          type="button"
-                          className="min-h-11 text-primary underline disabled:opacity-60"
-                          onClick={retryCoverage}
-                          disabled={refreshing}
-                        >
-                          {refreshing ? "Checking for updates…" : "Try again"}
-                        </button>
-                      </div>
-                      {refreshError && (
-                        <p role="status">Coverage could not be refreshed.</p>
-                      )}
-                    </div>
-                  )}
                   {provinces.length === 0 && unmappedProvinces.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                       No operational ports are currently available.

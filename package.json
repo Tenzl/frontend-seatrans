@@ -53,7 +53,8 @@
     "start": "next start",
     "lint": "eslint app src",
     "typecheck": "tsc --noEmit --incremental false",
-    "knip": "knip"
+    "knip": "knip",
+    "coverage:sync": "node scripts/syncCoverage.mjs"
   },
   "engines": {
     "node": "26.x"

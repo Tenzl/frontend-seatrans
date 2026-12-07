@@ -176,7 +176,7 @@ export default function Header({
         >
           <nav
             className={cn(
-              "flex w-full items-center justify-between gap-3 border sm:gap-4",
+              "relative flex w-full items-center justify-between gap-3 border sm:gap-4",
               MORPH,
               isScrolled
                 ? `max-w-4xl rounded-full border-border/80 bg-background/70 px-4 py-2 backdrop-blur-2xl sm:px-5 sm:py-2.5 ${GLASS}`
@@ -247,8 +247,11 @@ export default function Header({
 
       {/* Shared mobile drawer */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-          <SheetHeader className="mb-4 border-b pb-4 text-left">
+        <SheetContent
+          side="right"
+          className="flex w-[300px] flex-col gap-0 overflow-y-auto sm:w-[400px]"
+        >
+          <SheetHeader className="mb-4 shrink-0 border-b pb-4 text-left">
             <SheetTitle className="flex items-center gap-2">
               <ImageWithFallback
                 src={COMPANY_LOGO}
@@ -262,7 +265,7 @@ export default function Header({
             </SheetTitle>
           </SheetHeader>
 
-          <div className="flex h-full flex-col">
+          <div className="flex flex-1 flex-col">
             <div className="flex flex-col space-y-1">
               {flattenMenu().map((item) => {
                 if (item.isParent) {
@@ -304,7 +307,7 @@ export default function Header({
             </div>
 
             {isAuthenticated && user ? (
-              <div className="mt-auto border-t pb-8 pt-4">
+              <div className="mt-auto border-t pt-4">
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 px-2">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
@@ -343,7 +346,7 @@ export default function Header({
                 </div>
               </div>
             ) : (
-              <div className="mt-auto grid grid-cols-2 gap-2 border-t pb-8 pt-4">
+              <div className="mt-auto grid grid-cols-2 gap-2 border-t pt-4">
                 <Button
                   variant="outline"
                   onClick={() => handleNavigate("/login")}
