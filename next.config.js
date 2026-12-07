@@ -1,19 +1,20 @@
 /** @type {import('next').NextConfig} */
+const { readdirSync } = require('node:fs')
+const { join } = require('node:path')
+function imagePatterns(directory, prefix = '') {
+ return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+  const name = `${prefix}/${entry.name}`
+  return entry.isDirectory() ? imagePatterns(join(directory, entry.name), name) : /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i.test(name) && !/author(?:signature|header)|^\/(?:signature|BL|tinymce)\//i.test(name) ? [{ pathname: name }] : []
+ })
+}
 const isProd = process.env.NODE_ENV === 'production'
 
 const nextConfig = {
+  productionBrowserSourceMaps: false,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
-  transpilePackages: [
-    'zod',
-    '@tanstack/react-query',
-    'date-fns',
-    'react-day-picker',
-    'react-phone-number-input',
-    'swiper',
-    'd3-geo',
-  ],
   images: {
+    localPatterns: imagePatterns(join(__dirname, 'public')),
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60,
     remotePatterns: [
@@ -85,16 +86,7 @@ const nextConfig = {
       },
     ]
   },
-  webpack: (config) => {
-    config.resolve.alias.canvas = false
-    config.resolve.alias.encoding = false
 
-    config.module.rules.push({
-      test: /\.json$/,
-      type: 'json',
-    })
-    return config
-  },
 }
 
 module.exports = nextConfig

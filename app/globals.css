@@ -5,9 +5,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap");
 
 /* Tailwind directives - sẽ được compile bởi Tailwind */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@source "./";
+@source "../src";
+@config "../tailwind.config.js";
 
 .landing-main {
   scroll-behavior: smooth;
@@ -54,11 +55,12 @@
 }
 
 .landing-card-shadow {
-  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05), 0 12px 40px -8px hsl(var(--primary) / 0.14);
+  box-shadow:
+    0 1px 2px hsl(var(--foreground) / 0.05),
+    0 12px 40px -8px hsl(var(--primary) / 0.14);
 }
 
 @layer base {
-
   /* CSS Variables */
   :root {
     /* Color Tokens */
@@ -112,12 +114,22 @@
     --shadow-color: #000000;
     --shadow-2xs: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.04);
     --shadow-xs: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.04);
-    --shadow-sm: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08), 0rem 1px 2px -1px hsl(0 0% 0% / 0.08);
-    --shadow: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08), 0rem 1px 2px -1px hsl(0 0% 0% / 0.08);
-    --shadow-md: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08), 0rem 2px 4px -1px hsl(0 0% 0% / 0.08);
-    --shadow-lg: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08), 0rem 4px 6px -1px hsl(0 0% 0% / 0.08);
-    --shadow-xl: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08), 0rem 8px 10px -1px hsl(0 0% 0% / 0.08);
-    --shadow-2xl: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.20);
+    --shadow-sm:
+      0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08),
+      0rem 1px 2px -1px hsl(0 0% 0% / 0.08);
+    --shadow:
+      0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08),
+      0rem 1px 2px -1px hsl(0 0% 0% / 0.08);
+    --shadow-md:
+      0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08),
+      0rem 2px 4px -1px hsl(0 0% 0% / 0.08);
+    --shadow-lg:
+      0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08),
+      0rem 4px 6px -1px hsl(0 0% 0% / 0.08);
+    --shadow-xl:
+      0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.08),
+      0rem 8px 10px -1px hsl(0 0% 0% / 0.08);
+    --shadow-2xl: 0rem 0.125rem 0.25rem 0rem hsl(0 0% 0% / 0.2);
 
     /* Spacing & Tracking */
     --tracking-normal: 0.005em;
@@ -269,14 +281,16 @@
     color: hsl(var(--muted-foreground));
   }
 
-/* Service Hero */
-.service-hero-bg {
-  min-height: 320px;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-image: linear-gradient(90deg, rgba(10, 32, 64, 0.55), rgba(10, 32, 64, 0.35)), var(--hero-bg);
-}
+  /* Service Hero */
+  .service-hero-bg {
+    min-height: 320px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-image:
+      linear-gradient(90deg, rgba(10, 32, 64, 0.55), rgba(10, 32, 64, 0.35)),
+      var(--hero-bg);
+  }
 
   /* Article content: code blocks */
   .article-content :where(pre) {
@@ -412,11 +426,21 @@
     --shadow-color: #000000;
     --shadow-2xs: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.13);
     --shadow-xs: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.13);
-    --shadow-sm: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25), 0rem 1px 2px -1px hsl(0 0% 0% / 0.25);
-    --shadow: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25), 0rem 1px 2px -1px hsl(0 0% 0% / 0.25);
-    --shadow-md: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25), 0rem 2px 4px -1px hsl(0 0% 0% / 0.25);
-    --shadow-lg: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25), 0rem 4px 6px -1px hsl(0 0% 0% / 0.25);
-    --shadow-xl: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25), 0rem 8px 10px -1px hsl(0 0% 0% / 0.25);
+    --shadow-sm:
+      0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25),
+      0rem 1px 2px -1px hsl(0 0% 0% / 0.25);
+    --shadow:
+      0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25),
+      0rem 1px 2px -1px hsl(0 0% 0% / 0.25);
+    --shadow-md:
+      0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25),
+      0rem 2px 4px -1px hsl(0 0% 0% / 0.25);
+    --shadow-lg:
+      0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25),
+      0rem 4px 6px -1px hsl(0 0% 0% / 0.25);
+    --shadow-xl:
+      0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.25),
+      0rem 8px 10px -1px hsl(0 0% 0% / 0.25);
     --shadow-2xl: 0rem 0.1875rem 0.375rem 0rem hsl(0 0% 0% / 0.63);
     --sidebar-background: 240 5.9% 10%;
   }
@@ -488,12 +512,18 @@
 
   .theme {
     --animate-spin-around: spin-around 0.8s linear infinite;
-    --animate-marquee-left: marquee-left var(--marquee-duration) linear var(--marquee-loop-count);
-    --animate-marquee-right: marquee-right var(--marquee-duration) linear var(--marquee-loop-count);
-    --animate-marquee-left-rtl: marquee-left-rtl var(--marquee-duration) linear var(--marquee-loop-count);
-    --animate-marquee-right-rtl: marquee-right-rtl var(--marquee-duration) linear var(--marquee-loop-count);
-    --animate-marquee-up: marquee-up var(--marquee-duration) linear var(--marquee-loop-count);
-    --animate-marquee-down: marquee-down var(--marquee-duration) linear var(--marquee-loop-count);
+    --animate-marquee-left: marquee-left var(--marquee-duration) linear
+      var(--marquee-loop-count);
+    --animate-marquee-right: marquee-right var(--marquee-duration) linear
+      var(--marquee-loop-count);
+    --animate-marquee-left-rtl: marquee-left-rtl var(--marquee-duration) linear
+      var(--marquee-loop-count);
+    --animate-marquee-right-rtl: marquee-right-rtl var(--marquee-duration)
+      linear var(--marquee-loop-count);
+    --animate-marquee-up: marquee-up var(--marquee-duration) linear
+      var(--marquee-loop-count);
+    --animate-marquee-down: marquee-down var(--marquee-duration) linear
+      var(--marquee-loop-count);
   }
 }
 
@@ -528,7 +558,7 @@
 }
 
 .section-heading h2 {
-  font-family: 'Archivo', sans-serif;
+  font-family: "Archivo", sans-serif;
   font-weight: 800;
   font-size: 2.5rem;
   color: hsl(var(--foreground));
@@ -539,7 +569,7 @@
 }
 
 .section-heading h2::after {
-  content: '';
+  content: "";
   position: absolute;
   bottom: 0;
   left: 50%;
@@ -715,7 +745,6 @@
 
 /* Breathing Animation for Urgent Badges */
 @keyframes breathing {
-
   0%,
   100% {
     opacity: 1;
@@ -833,7 +862,6 @@
    ======================================== */
 
 @layer utilities {
-
   /* Hide scrollbar but keep scroll */
   .hide-scrollbar {
     -ms-overflow-style: none; /* IE and Edge */
@@ -906,51 +934,51 @@
     }
   }
   @keyframes marquee-left {
-  0% {
-    transform: translateX(0%);
+    0% {
+      transform: translateX(0%);
     }
-  100% {
-    transform: translateX(calc(-100% - var(--marquee-gap)));
+    100% {
+      transform: translateX(calc(-100% - var(--marquee-gap)));
     }
   }
   @keyframes marquee-right {
-  0% {
-    transform: translateX(calc(-100% - var(--marquee-gap)));
+    0% {
+      transform: translateX(calc(-100% - var(--marquee-gap)));
     }
-  100% {
-    transform: translateX(0%);
+    100% {
+      transform: translateX(0%);
     }
   }
   @keyframes marquee-up {
-  0% {
-    transform: translateY(0%);
+    0% {
+      transform: translateY(0%);
     }
-  100% {
-    transform: translateY(calc(-100% - var(--marquee-gap)));
+    100% {
+      transform: translateY(calc(-100% - var(--marquee-gap)));
     }
   }
   @keyframes marquee-down {
-  0% {
-    transform: translateY(calc(-100% - var(--marquee-gap)));
+    0% {
+      transform: translateY(calc(-100% - var(--marquee-gap)));
     }
-  100% {
-    transform: translateY(0%);
+    100% {
+      transform: translateY(0%);
     }
   }
   @keyframes marquee-left-rtl {
-  0% {
-    transform: translateX(0%);
+    0% {
+      transform: translateX(0%);
     }
-  100% {
-    transform: translateX(calc(100% + var(--marquee-gap)));
+    100% {
+      transform: translateX(calc(100% + var(--marquee-gap)));
     }
   }
   @keyframes marquee-right-rtl {
-  0% {
-    transform: translateX(calc(100% + var(--marquee-gap)));
+    0% {
+      transform: translateX(calc(100% + var(--marquee-gap)));
     }
-  100% {
-    transform: translateX(0%);
+    100% {
+      transform: translateX(0%);
     }
   }
 }

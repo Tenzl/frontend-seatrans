@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "scripts/**/*.mjs",
+    "tests/**/*.test.cjs"
+  ],
+  "project": [
+    "app/**/*.{ts,tsx,css}",
+    "src/**/*.{ts,tsx,css}",
+    "scripts/**/*.mjs"
+  ],
+  "ignoreDependencies": [
+    "playwright"
+  ],
+  "ignoreIssues": {
+    "src/shared/components/ui/**": [
+      "exports",
+      "types"
+    ]
+  },
+  "ignoreExportsUsedInFile": true
+}

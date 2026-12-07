@@ -77,27 +77,24 @@ function formatDate(value?: string | Date | null) {
   });
 }
 
-export function ArticleDetailPage({
-  articleId,
-  onNavigateBack,
-}: ArticleDetailPageProps) {
+export function ArticleDetailPage(props: ArticleDetailPageProps) {
+  return <ArticleContent key={props.articleId} {...props} />;
+}
+function ArticleContent({ articleId, onNavigateBack }: ArticleDetailPageProps) {
   const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(
+    Number.isInteger(articleId) && articleId > 0,
+  );
+  const [error, setError] = useState<string | null>(
+    Number.isInteger(articleId) && articleId > 0 ? null : "Article not found",
+  );
   const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    setLoading(true);
-    setError(null);
-    setRelatedPosts([]);
-
-    if (!Number.isInteger(articleId) || articleId < 1) {
-      setError("Article not found");
-      setLoading(false);
+    if (!Number.isInteger(articleId) || articleId < 1)
       return () => controller.abort();
-    }
 
     postService
       .getPublicPostById(articleId, controller.signal)

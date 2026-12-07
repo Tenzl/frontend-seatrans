@@ -7,13 +7,11 @@ const ts = require('typescript')
 
 function loadCoverageService(responses) {
   const requests = []
-  const apiClient = {
-    get: async (endpoint, options) => {
-      requests.push({ endpoint, options })
-      const response = responses.shift()
-      if (!response) throw new Error(`Unexpected request: ${endpoint}`)
-      return response
-    },
+  const request = async (endpoint, signal) => {
+    requests.push({ endpoint, signal })
+    const response = responses.shift()
+    if (!response) throw new Error(`Unexpected request: ${endpoint}`)
+    return response
   }
   const file = path.resolve(__dirname, '../src/modules/landing/services/coverageService.ts')
   const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
@@ -23,32 +21,30 @@ function loadCoverageService(responses) {
   const context = vm.createContext({ module, exports: module.exports, console })
   const load = vm.runInContext(`(function(require,module,exports){${source}\n})`, context)
   load((name) => {
-    if (name === '@/shared/utils/apiClient') return { apiClient }
     if (name === '@/shared/config/api.config') {
-      return { API_CONFIG: { PROVINCES: { ACTIVE: '/provinces/active' }, PORTS: { ACTIVE: '/ports/active', OPTIONS: '/ports/options', BY_ID: (id) => `/ports/${id}` } } }
+      return { API_CONFIG: { PROVINCES: { ACTIVE: '/provinces/active' }, PORTS: { COVERAGE: '/ports/coverage', OPTIONS: '/ports/options', ACTIVE: '/ports/active' } } }
     }
     if (name === '@/shared/utils/provinceCoordinates') {
       return { getProvinceCoordinates: (name) => ({ 'Gia Lai': [109, 13], 'Quang Ninh': [108, 21] }[name] || [0, 0]) }
     }
     throw new Error(`Unexpected import: ${name}`)
   }, module, module.exports)
-  return { ...module.exports, requests }
+  return { loadCoverage: (signal) => module.exports.loadCoverage(request, signal), requests }
 }
 
 function ok(data) {
-  return { ok: true, json: async () => ({ success: true, data }) }
+  return { ok: true, status: 200, json: async () => ({ success: true, data }) }
 }
 
-test('coverage uses in-charge options and joins active port details by province id', async () => {
+test('coverage joins a single bulk port response by province id', async () => {
   const service = loadCoverageService([
     ok([{ id: 1, name: 'Gia Lai', displayName: null }, { id: 2, name: 'Quang Ninh', displayName: null }, { id: 3, name: 'Unknown', displayName: 'New Province' }]),
-    ok([10, 11, 12, 13, 14, 15].map((id) => ({ id, name: `Port ${id}` }))),
-    ok({ id: 10, name: 'Quy Nhon', provinceId: 1, isActive: true, inCharge: true }),
-    ok({ id: 11, name: 'Inactive', provinceId: 1, isActive: false, inCharge: true }),
-    ok({ id: 12, name: 'Other operator', provinceId: 2, isActive: true, inCharge: false }),
-    ok({ id: 13, name: 'Cai Lan', provinceId: 2, isActive: true, inCharge: true }),
-    ok({ id: 14, name: 'Unplaced', provinceId: 3, isActive: true, inCharge: true }),
-    ok({ id: 15, name: 'No province', provinceId: null, isActive: true, inCharge: true }),
+    ok([{ id: 10, name: 'Quy Nhon', provinceId: 1, isActive: true, inCharge: true },
+    { id: 11, name: 'Inactive', provinceId: 1, isActive: false, inCharge: true },
+    { id: 12, name: 'Other operator', provinceId: 2, isActive: true, inCharge: false },
+    { id: 13, name: 'Cai Lan', provinceId: 2, isActive: true, inCharge: true },
+    { id: 14, name: 'Unplaced', provinceId: 3, isActive: true, inCharge: true },
+    { id: 15, name: 'No province', provinceId: null, isActive: true, inCharge: true }]),
   ])
   const signal = new AbortController().signal
   const result = await service.loadCoverage(signal)
@@ -61,10 +57,9 @@ test('coverage uses in-charge options and joins active port details by province 
     [3, 'New Province', ['Unplaced']],
   ])
   assert.deepEqual(Array.from(service.requests, (request) => request.endpoint), [
-    '/provinces/active', '/ports/options?inChargeOnly=true&limit=50',
-    '/ports/10', '/ports/11', '/ports/12', '/ports/13', '/ports/14', '/ports/15',
+    '/provinces/active', '/ports/coverage',
   ])
-  assert.ok(service.requests.every((request) => request.options.skipAuth && request.options.signal === signal))
+  assert.ok(service.requests.every((request) => request.signal === signal))
 })
 
 test('coverage returns an empty network when no ports are in charge', async () => {
@@ -85,18 +80,106 @@ test('coverage rejects failed and malformed API responses', async () => {
   await assert.rejects(malformed.loadCoverage(), /ports/i)
 })
 
-test('coverage falls back to complete active-port pagination when options reach their 50-item cap', async () => {
-  const options = Array.from({ length: 50 }, (_, index) => ({ id: index + 1, name: `Port ${index + 1}` }))
+test('coverage keeps every in-charge port beyond the old 50-item cap in two requests', async () => {
+ const ports=Array.from({length:60},(_,index)=>({id:index+1,name:`Port ${index+1}`,provinceId:1,isActive:true,inCharge:true}))
+ const service=loadCoverageService([ok([{id:1,name:'Gia Lai'}]),ok(ports)])
+ const result=await service.loadCoverage()
+ assert.equal(result.mapped[0].ports.length,60)
+ assert.equal(service.requests.length,2)
+})
+test('coverage starts province and port requests concurrently',async()=>{
+ let resolve
+ const pending=new Promise(r=>{resolve=r})
+ const service=loadCoverageService([pending,ok([])])
+ const result=service.loadCoverage()
+ await Promise.resolve()
+ assert.equal(service.requests.length,2)
+ resolve(ok([]))
+ await result
+})
+
+function unavailable(status) {
+  return { ok: false, status, json: async () => ({ success: false }) }
+}
+
+test('coverage supports old deployments without requesting individual port details', async () => {
+  const service = loadCoverageService([
+    ok([{ id: 1, name: 'Gia Lai', displayName: 'Gia Lai' }]),
+    unavailable(500),
+    ok([
+      { id: 10, name: 'Quy Nhon', provinceName: 'Gia Lai' },
+      { id: 11, name: 'Unassigned', provinceName: null },
+    ]),
+  ])
+
+  const result = await service.loadCoverage()
+  assert.deepEqual(Array.from(result.mapped[0].ports, (port) => port.name), ['Quy Nhon'])
+  assert.deepEqual(service.requests.map(({ endpoint }) => endpoint), [
+    '/provinces/active', '/ports/coverage', '/ports/options?inChargeOnly=true&limit=50',
+  ])
+})
+
+test('legacy coverage paginates by province when options hit the cap', async () => {
+  const options = Array.from({ length: 50 }, (_, index) => ({
+    id: index + 1, name: `Port ${index + 1}`, provinceName: 'Gia Lai',
+  }))
   const service = loadCoverageService([
     ok([{ id: 1, name: 'Gia Lai' }]),
+    unavailable(404),
     ok(options),
-    ok({ content: [{ id: 51, name: 'Quy Nhon', provinceId: 1, isActive: true, inCharge: true }], hasNext: true }),
-    ok({ content: [{ id: 52, name: 'More', provinceId: 1, isActive: true, inCharge: true }], hasNext: false }),
+    ok({ page: 0, hasNext: true, content: [
+      { id: 50, name: 'Port A', provinceId: 1, isActive: true, inCharge: true },
+      { id: 3, name: 'Other operator', provinceId: 1, isActive: true, inCharge: false },
+    ] }),
+    ok({ page: 1, hasNext: false, content: [
+      { id: 51, name: 'Port B', provinceId: 1, isActive: true, inCharge: true },
+    ] }),
   ])
+
   const result = await service.loadCoverage()
-  assert.equal(result.mapped[0].ports.length, 2)
-  assert.deepEqual(Array.from(service.requests, (request) => request.endpoint), [
-    '/provinces/active', '/ports/options?inChargeOnly=true&limit=50',
-    '/ports/active?page=0&size=100', '/ports/active?page=1&size=100',
+  assert.deepEqual(Array.from(result.mapped[0].ports, (port) => port.name), ['Port A', 'Port B'])
+  assert.deepEqual(service.requests.slice(3).map(({ endpoint }) => endpoint), [
+    '/ports/active?provinceId=1&page=0&size=100',
+    '/ports/active?provinceId=1&page=1&size=100',
   ])
+})
+
+test('legacy coverage resolves unmatched names through province IDs', async () => {
+  const service = loadCoverageService([
+    ok([{ id: 1, name: 'Gia Lai' }]),
+    unavailable(500),
+    ok([{ id: 10, name: 'Quy Nhon', provinceName: 'GIA LAI' }]),
+    ok({ page: 0, hasNext: false, content: [
+      { id: 10, name: 'Quy Nhon', provinceId: 1, isActive: true, inCharge: true },
+    ] }),
+  ])
+
+  assert.equal((await service.loadCoverage()).mapped[0].ports[0].name, 'Quy Nhon')
+})
+
+test('coverage rejects malformed entries and inconsistent pagination', async () => {
+  const malformedProvince = loadCoverageService([ok([null]), ok([])])
+  await assert.rejects(malformedProvince.loadCoverage(), /provinces/i)
+
+  const malformedPort = loadCoverageService([ok([{ id: 1, name: 'Gia Lai' }]), ok([null])])
+  await assert.rejects(malformedPort.loadCoverage(), /ports/i)
+
+  const malformedPage = loadCoverageService([
+    ok([{ id: 1, name: 'Gia Lai' }]),
+    unavailable(404),
+    ok([{ id: 10, name: 'Quy Nhon', provinceName: 'Other' }]),
+    ok({ page: 0, hasNext: true, content: [] }),
+  ])
+  await assert.rejects(malformedPage.loadCoverage(), /ports/i)
+})
+
+test('bundled coverage has a timestamp and renderable province markers', () => {
+  const { fetchedAt, network } = require('../src/modules/landing/services/coverageSnapshot.json')
+  assert.ok(Number.isFinite(Date.parse(fetchedAt)))
+  assert.ok(network.mapped.length > 0)
+  for (const province of network.mapped) {
+    assert.equal(province.coordinates.length, 2)
+    assert.ok(province.coordinates.every(Number.isFinite))
+    assert.ok(province.ports.length > 0)
+  }
 })

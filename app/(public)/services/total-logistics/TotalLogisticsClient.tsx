@@ -1,25 +1,32 @@
-'use client'
+"use client";
 
-import { useEffect } from 'react'
-import { TotalLogistics } from '@/modules/service-types/components/admin/TotalLogisticsConfig'
-import { useRouter } from 'next/navigation'
+import { useEffect } from "react";
+import { TotalLogistics } from "@/modules/service-types/components/public/TotalLogisticsConfig";
+import { useRouter } from "next/navigation";
 
 export default function TotalLogisticsClient() {
-  const router = useRouter()
+  const router = useRouter();
 
   useEffect(() => {
-    const hash = window.location.hash
-    const scrollTarget = hash === '#gallery' ? 'service-gallery' : hash === '#quote' ? 'quote-form' : null
+    const hash = window.location.hash;
+    const scrollTarget =
+      hash === "#gallery"
+        ? "service-gallery"
+        : hash === "#quote"
+          ? "quote-form"
+          : null;
     if (scrollTarget) {
       setTimeout(() => {
-        document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth' })
-      }, 100)
+        document
+          .getElementById(scrollTarget)
+          ?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
     }
-  }, [])
+  }, []);
 
   return (
     <main>
-      <TotalLogistics onNavigateHome={() => router.push('/')} />
+      <TotalLogistics onNavigateHome={() => router.push("/")} />
     </main>
-  )
+  );
 }

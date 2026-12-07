@@ -1,99 +1,103 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
-import { useRouter, usePathname } from 'next/navigation'
-import { Menu, User, LogOut, ChevronRight, AlertTriangle } from 'lucide-react'
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import { Menu, User, LogOut, ChevronRight, AlertTriangle } from "lucide-react";
 
-import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/components/ui/button'
-import { Badge } from '@/shared/components/ui/badge'
-import { ImageWithFallback } from '@/shared/components/ImageWithFallback'
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
+import { ImageWithFallback } from "@/shared/components/ImageWithFallback";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from '@/shared/components/ui/sheet'
+} from "@/shared/components/ui/sheet";
 
-import NavMenu from './NavMenu'
-import { menuData } from './menuData'
-import { UserNav } from './UserNav'
-import { useAuth } from '@/modules/auth/context/AuthContext'
+import NavMenu from "./NavMenu";
+import { menuData } from "./menuData";
+import { UserNav } from "./UserNav";
+import { useAuth } from "@/modules/auth/context/AuthContext";
 
-const COMPANY_LOGO = '/landing-image/web_Logo.png'
-const COMPANY_NAME_EN = 'South East Asia Transport & Logistics J.S.C'
+const COMPANY_LOGO = "/landing-image/web_Logo.png";
+const COMPANY_NAME_EN = "South East Asia Transport & Logistics J.S.C";
 
 /**
  * Liquid-morph curve — the floating nav settles from a transparent overlay (at
  * rest, on top of the hero) into a glass pill on scroll. Slight overshoot at the
  * tail reads as a settling droplet.
  */
-const MORPH = 'transition-all duration-700 ease-out motion-reduce:transition-none'
+const MORPH =
+  "transition-all duration-700 ease-out motion-reduce:transition-none";
 
 /**
  * Liquid-glass surface (scrolled pill): top inset highlight refracting off the
  * edge, bottom inset seal, and a blue-tinted outer diffusion for grounded depth.
  */
 const GLASS =
-  'shadow-[inset_0_1px_0_hsl(var(--surface-highlight)/0.5),inset_0_-1px_0_hsl(var(--foreground)/0.08),0_28px_60px_-24px_hsl(var(--primary)/0.4)]'
+  "shadow-[inset_0_1px_0_hsl(var(--surface-highlight)/0.5),inset_0_-1px_0_hsl(var(--foreground)/0.08),0_28px_60px_-24px_hsl(var(--primary)/0.4)]";
 
 interface HeaderProps {
   /** Float transparently over a dark hero (home). Off = solid white bar for light pages. */
-  overlay?: boolean
+  overlay?: boolean;
   /** Strip the nav + actions, leaving only the logo (used on the landing hero). */
-  minimal?: boolean
+  minimal?: boolean;
 }
 
-export default function Header({ overlay = false, minimal = false }: HeaderProps = {}) {
-  const { user, isAuthenticated, logout, profileComplete } = useAuth()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
-  const navSentinelRef = useRef<HTMLDivElement | null>(null)
-  const router = useRouter()
-  const pathname = usePathname()
+export default function Header({
+  overlay = false,
+  minimal = false,
+}: HeaderProps = {}) {
+  const { user, isAuthenticated, logout, profileComplete } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const navSentinelRef = useRef<HTMLDivElement | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
 
   // White text + scrim only while floating over the hero at the very top.
-  const transparent = overlay && !isScrolled
+  const transparent = overlay && !isScrolled;
 
   // Compress the header when the sentinel leaves the viewport (scrolled past 64px).
   useEffect(() => {
-    const node = navSentinelRef.current
-    if (!node) return
+    const node = navSentinelRef.current;
+    if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => setIsScrolled(!entry.isIntersecting),
       { threshold: 0 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const handleNavigate = (path: string) => {
-    setMobileOpen(false)
-    router.push(path)
-  }
+    setMobileOpen(false);
+    router.push(path);
+  };
 
   const flattenMenu = () => {
     const items: Array<{
-      id: number
-      title: string
-      path?: string
-      icon?: React.ComponentType<{ className?: string }>
-      isParent?: boolean
-      isChild?: boolean
-    }> = []
+      id: number;
+      title: string;
+      path?: string;
+      icon?: React.ComponentType<{ className?: string }>;
+      isParent?: boolean;
+      isChild?: boolean;
+    }> = [];
     menuData.forEach((item) => {
       if (item.subMenu && item.subMenu.length > 0) {
-        items.push({ ...item, isParent: true })
+        items.push({ ...item, isParent: true });
         item.subMenu.forEach((child) => {
-          items.push({ ...child, isChild: true })
-        })
+          items.push({ ...child, isChild: true });
+        });
       } else {
-        items.push(item)
+        items.push(item);
       }
-    })
-    return items
-  }
+    });
+    return items;
+  };
 
   // Auth controls — Login text flips to white when the header is transparent.
   const renderAuthCluster = () =>
@@ -115,16 +119,19 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => handleNavigate('/login')}
-          className={cn('text-sm transition-colors', transparent && 'text-white hover:bg-white/10 hover:text-white')}
+          onClick={() => handleNavigate("/login")}
+          className={cn(
+            "text-sm transition-colors",
+            transparent && "text-white hover:bg-white/10 hover:text-white",
+          )}
         >
           Login
         </Button>
-        <Button size="sm" onClick={() => handleNavigate('/signup')}>
+        <Button size="sm" onClick={() => handleNavigate("/signup")}>
           Register
         </Button>
       </div>
-    )
+    );
 
   return (
     <>
@@ -143,8 +150,8 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
           <div
             aria-hidden
             className={cn(
-              'pointer-events-none absolute inset-0 border-b border-border/70 bg-background/65 backdrop-blur-xl shadow-[0_1px_0_hsl(var(--border)/0.5),0_10px_30px_-24px_hsl(var(--primary)/0.22)] transition-opacity duration-[800ms] ease-out motion-reduce:transition-none',
-              isScrolled ? 'opacity-0' : 'opacity-100',
+              "pointer-events-none absolute inset-0 border-b border-border/70 bg-background/65 backdrop-blur-xl shadow-[0_1px_0_hsl(var(--border)/0.5),0_10px_30px_-24px_hsl(var(--primary)/0.22)] transition-opacity duration-[800ms] ease-out motion-reduce:transition-none",
+              isScrolled ? "opacity-0" : "opacity-100",
             )}
           />
         )}
@@ -153,8 +160,8 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
           <div
             aria-hidden
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-0 h-[92px] bg-[rgba(5,25,60,0.16)] backdrop-blur-[10px] [mask-image:linear-gradient(to_bottom,black_0%,black_58%,transparent_100%)] transition-opacity duration-[800ms] ease-out motion-reduce:transition-none',
-              isScrolled ? 'opacity-0' : 'opacity-100',
+              "pointer-events-none absolute inset-x-0 top-0 h-[92px] bg-[rgba(5,25,60,0.16)] backdrop-blur-[10px] [mask-image:linear-gradient(to_bottom,black_0%,black_58%,transparent_100%)] transition-opacity duration-[800ms] ease-out motion-reduce:transition-none",
+              isScrolled ? "opacity-0" : "opacity-100",
             )}
           />
         )}
@@ -162,30 +169,31 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
         {/* Single morphing surface */}
         <div
           className={cn(
-            'relative flex justify-center',
+            "relative flex justify-center",
             MORPH,
-            isScrolled ? 'px-3 pt-2 sm:px-6' : 'px-0 pt-0',
+            isScrolled ? "px-3 pt-2 sm:px-6" : "px-0 pt-0",
           )}
         >
           <nav
             className={cn(
-              'flex w-full items-center justify-between gap-3 border sm:gap-4',
+              "flex w-full items-center justify-between gap-3 border sm:gap-4",
               MORPH,
               isScrolled
                 ? `max-w-4xl rounded-full border-border/80 bg-background/70 px-4 py-2 backdrop-blur-2xl sm:px-5 sm:py-2.5 ${GLASS}`
-                : 'max-w-[1400px] rounded-none border-transparent bg-transparent px-4 py-3.5 sm:px-6',
+                : "max-w-[1400px] rounded-none border-transparent bg-transparent px-4 py-3.5 sm:px-6",
             )}
           >
             {/* Brand identity — always present in the navbar */}
             <Link
               href="/"
+              prefetch={true}
               onClick={() => window.scrollTo(0, 0)}
               className="group flex items-center gap-2.5"
             >
               <span
                 className={cn(
-                  'flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5 transition-[height,width] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none',
-                  isScrolled ? 'h-9 w-9' : 'h-10 w-10',
+                  "flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-black/5 transition-[height,width] duration-500 group-hover:scale-[1.03] motion-reduce:transition-none",
+                  isScrolled ? "h-9 w-9" : "h-10 w-10",
                 )}
               >
                 <ImageWithFallback
@@ -200,8 +208,8 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
               </span>
               <span
                 className={cn(
-                  'whitespace-nowrap text-base font-bold tracking-tight transition-colors',
-                  transparent ? 'text-white' : 'text-foreground',
+                  "whitespace-nowrap text-base font-bold tracking-tight transition-colors",
+                  transparent ? "text-white" : "text-foreground",
                 )}
               >
                 Seatrans
@@ -223,8 +231,10 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
                   onClick={() => setMobileOpen(true)}
                   aria-label="Mở menu"
                   className={cn(
-                    'transition-colors md:hidden',
-                    transparent ? 'text-white hover:bg-white/10 hover:text-white' : '',
+                    "transition-colors md:hidden",
+                    transparent
+                      ? "text-white hover:bg-white/10 hover:text-white"
+                      : "",
                   )}
                 >
                   <Menu className="h-5 w-5" />
@@ -263,27 +273,33 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
                     >
                       {item.title}
                     </div>
-                  )
+                  );
                 }
 
                 return (
                   <Link
                     key={item.id}
-                    href={item.path ?? '#'}
+                    href={item.path ?? "#"}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
-                      'flex items-center justify-between rounded-md px-2 py-3 text-sm font-medium transition-colors hover:bg-accent',
-                      item.isChild && 'pl-6',
-                      pathname === item.path ? 'bg-accent text-primary' : 'text-foreground',
+                      "flex items-center justify-between rounded-md px-2 py-3 text-sm font-medium transition-colors hover:bg-accent",
+                      item.isChild && "pl-6",
+                      pathname === item.path
+                        ? "bg-accent text-primary"
+                        : "text-foreground",
                     )}
                   >
                     <span className="flex items-center gap-3">
-                      {item.icon && <item.icon className="h-4 w-4 text-muted-foreground" />}
+                      {item.icon && (
+                        <item.icon className="h-4 w-4 text-muted-foreground" />
+                      )}
                       {item.title}
                     </span>
-                    {!item.isChild && <ChevronRight className="h-4 w-4 text-muted-foreground/50" />}
+                    {!item.isChild && (
+                      <ChevronRight className="h-4 w-4 text-muted-foreground/50" />
+                    )}
                   </Link>
-                )
+                );
               })}
             </div>
 
@@ -295,15 +311,19 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
                       <User className="h-5 w-5 text-primary" />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium">{user.fullName || 'User'}</span>
-                      <span className="text-xs text-muted-foreground">{user.email}</span>
+                      <span className="text-sm font-medium">
+                        {user.fullName || "User"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {user.email}
+                      </span>
                     </div>
                   </div>
                   {!profileComplete && (
                     <Button
                       variant="outline"
                       className="w-full justify-start border-warning/30 text-warning"
-                      onClick={() => handleNavigate('/dashboard')}
+                      onClick={() => handleNavigate("/account/profile")}
                     >
                       <AlertTriangle className="mr-2 h-4 w-4" />
                       Update profile
@@ -313,8 +333,8 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
                     variant="destructive"
                     className="w-full justify-start"
                     onClick={() => {
-                      logout()
-                      setMobileOpen(false)
+                      logout();
+                      setMobileOpen(false);
                     }}
                   >
                     <LogOut className="mr-2 h-4 w-4" />
@@ -324,10 +344,13 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
               </div>
             ) : (
               <div className="mt-auto grid grid-cols-2 gap-2 border-t pb-8 pt-4">
-                <Button variant="outline" onClick={() => handleNavigate('/login')}>
+                <Button
+                  variant="outline"
+                  onClick={() => handleNavigate("/login")}
+                >
                   Log in
                 </Button>
-                <Button onClick={() => handleNavigate('/signup')}>
+                <Button onClick={() => handleNavigate("/signup")}>
                   Register
                 </Button>
               </div>
@@ -336,5 +359,5 @@ export default function Header({ overlay = false, minimal = false }: HeaderProps
         </SheetContent>
       </Sheet>
     </>
-  )
+  );
 }

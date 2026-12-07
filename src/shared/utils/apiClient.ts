@@ -1,175 +1,88 @@
-import { API_CONFIG } from '@/shared/config/api.config'
-
-/**
- * API Client with automatic token handling and base URL from config.
- * Automatically logs out user when receiving 401 Unauthorized.
- */
-
-const TOKEN_KEY = 'auth_token'
-
+import { API_CONFIG } from "@/shared/config/api.config";
 export interface ApiClientConfig extends RequestInit {
-  skipAuth?: boolean
-  /** Override default timeout (ms). Set to 0 to disable timeout for this request. */
-  timeout?: number
+  skipAuth?: boolean;
+  timeout?: number;
 }
-
-/** Raw fetch response with the caller's JSON payload type; untyped calls retain Response.json semantics. */
-type ApiFetchResponse<T> = Omit<Response, 'json'> & { json(): Promise<T> }
-
+type ApiFetchResponse<T> = Omit<Response, "json"> & { json(): Promise<T> };
 class ApiClient {
-  private static instance: ApiClient
-
-  private constructor() {}
-
-  static getInstance(): ApiClient {
-    if (!ApiClient.instance) {
-      ApiClient.instance = new ApiClient()
-    }
-    return ApiClient.instance
-  }
-
-  private getToken(): string | null {
-    if (typeof window === 'undefined') return null
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY)
-  }
-
-  private clearAuth(): void {
-    if (typeof window === 'undefined') return
-
-    // Clear both persistent and session storage to cover remember-me/session flows
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem('auth_user')
-    sessionStorage.removeItem(TOKEN_KEY)
-    sessionStorage.removeItem('auth_user')
-
-    // Avoid redirect loops when already on login page
-    if (window.location.pathname !== '/login') {
-      window.location.href = '/login?reason=session_expired'
-    }
-  }
-
-  private buildUrl(endpoint: string): string {
-    if (endpoint.startsWith('http')) return endpoint
-
-    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
-    return `${API_CONFIG.API_URL}${normalizedEndpoint}`
-  }
-
-  private withTimeout(signal?: AbortSignal | null, customTimeout?: number): AbortSignal | undefined {
-    const timeout = customTimeout ?? API_CONFIG.TIMEOUT
-    if (!timeout) return signal ?? undefined
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), timeout)
-
-    if (signal) {
-      signal.addEventListener('abort', () => controller.abort())
-    }
-
-    // Clear timeout on abort to avoid leaks
-    controller.signal.addEventListener('abort', () => clearTimeout(timeoutId))
-
-    return controller.signal
-  }
-
-  private logRequest(method: string | undefined, url: string, body?: any) {
-    if (!API_CONFIG.ENABLE_LOGS) return
-    console.log(`[API Request] ${method?.toUpperCase() || 'GET'} ${url}`, body)
-  }
-
-  private logResponse(url: string, data: any) {
-    if (!API_CONFIG.ENABLE_LOGS) return
-    console.log(`[API Response] ${url}`, data)
-  }
-
-  async fetch(endpoint: string, config: ApiClientConfig = {}): Promise<Response> {
-    const { skipAuth, timeout, headers, signal, ...restConfig } = config
-
-    const token = this.getToken()
-    const requestHeaders: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(headers as Record<string, string>),
-    }
-
-    // Add Authorization header if token exists and not explicitly skipped
-    if (token && !skipAuth) {
-      requestHeaders['Authorization'] = `Bearer ${token}`
-    }
-
-    const url = this.buildUrl(endpoint)
-
-    this.logRequest(restConfig.method, url, restConfig.body)
-
+  async fetch(
+    endpoint: string,
+    config: ApiClientConfig = {},
+  ): Promise<Response> {
+    const {
+      skipAuth: _skipAuth,
+      timeout = API_CONFIG.TIMEOUT,
+      signal,
+      headers,
+      ...init
+    } = config;
+    if (!endpoint.startsWith("/") || endpoint.startsWith("//"))
+      throw new Error("API endpoint must be relative");
+    const requestHeaders = new Headers(headers);
+    if (!(init.body instanceof FormData) && !requestHeaders.has("Content-Type"))
+      requestHeaders.set("Content-Type", "application/json");
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+    const timer =
+      timeout > 0 ? setTimeout(() => controller.abort(), timeout) : undefined;
     try {
-      const isFormData = restConfig.body instanceof FormData
-
-      if (isFormData) {
-        // Let the browser set multipart boundaries
-        delete requestHeaders['Content-Type']
-      }
-
-      const response = await fetch(url, {
-        ...restConfig,
+      return await fetch(`${API_CONFIG.API_URL}${endpoint}`, {
+        ...init,
         headers: requestHeaders,
-        credentials: 'include',
-        signal: this.withTimeout(signal, timeout),
-      })
-
-      // Handle 401 Unauthorized - token expired or invalid
-      if (response.status === 401 && !skipAuth) {
-        // An older request can finish after a successful login. Only revoke
-        // the browser session when the rejected token is still the active one.
-        if (token && token === this.getToken()) {
-          this.clearAuth()
-        } else if (token) {
-          throw new Error('Session changed. Please retry.')
-        }
-        throw new Error('Session expired. Please login again.')
-      }
-
-      this.logResponse(url, response.clone())
-
-      return response
-    } catch (error) {
-      // Network errors or other fetch errors
-      if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
-        throw new Error('Network error. Please check your connection.')
-      }
-      throw error
+        credentials: "include",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
     }
   }
-
-  async get<T = any>(endpoint: string, config?: ApiClientConfig): Promise<ApiFetchResponse<T>> {
-    return this.fetch(endpoint, { ...config, method: 'GET' })
+  get<T = any>(
+    endpoint: string,
+    config?: ApiClientConfig,
+  ): Promise<ApiFetchResponse<T>> {
+    return this.fetch(endpoint, { ...config, method: "GET" });
   }
-
-  async post<T = any>(endpoint: string, body?: any, config?: ApiClientConfig): Promise<ApiFetchResponse<T>> {
+  post<T = any>(
+    endpoint: string,
+    body?: unknown,
+    config?: ApiClientConfig,
+  ): Promise<ApiFetchResponse<T>> {
     return this.fetch(endpoint, {
       ...config,
-      method: 'POST',
+      method: "POST",
       body: body instanceof FormData ? body : JSON.stringify(body),
-      headers: body instanceof FormData ? {} : config?.headers,
-    })
+    });
   }
-
-  async put<T = any>(endpoint: string, body?: any, config?: ApiClientConfig): Promise<ApiFetchResponse<T>> {
+  put<T = any>(
+    endpoint: string,
+    body?: unknown,
+    config?: ApiClientConfig,
+  ): Promise<ApiFetchResponse<T>> {
     return this.fetch(endpoint, {
       ...config,
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(body),
-    })
+    });
   }
-
-  async patch<T = any>(endpoint: string, body?: any, config?: ApiClientConfig): Promise<ApiFetchResponse<T>> {
+  patch<T = any>(
+    endpoint: string,
+    body?: unknown,
+    config?: ApiClientConfig,
+  ): Promise<ApiFetchResponse<T>> {
     return this.fetch(endpoint, {
       ...config,
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(body),
-    })
+    });
   }
-
-  async delete<T = any>(endpoint: string, config?: ApiClientConfig): Promise<ApiFetchResponse<T>> {
-    return this.fetch(endpoint, { ...config, method: 'DELETE' })
+  delete<T = any>(
+    endpoint: string,
+    config?: ApiClientConfig,
+  ): Promise<ApiFetchResponse<T>> {
+    return this.fetch(endpoint, { ...config, method: "DELETE" });
   }
 }
-
-export const apiClient = ApiClient.getInstance()
+export const apiClient = new ApiClient();

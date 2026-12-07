@@ -1,139 +1,192 @@
-import { API_CONFIG } from '@/shared/config/api.config'
-import type { ApiResponse, PageResponse } from '@/shared/types/api.types'
-import { apiClient } from '@/shared/utils/apiClient'
-import { getProvinceCoordinates } from '@/shared/utils/provinceCoordinates'
+import { API_CONFIG } from "@/shared/config/api.config";
+import type { ApiResponse, PageResponse } from "@/shared/types/api.types";
+import { getProvinceCoordinates } from "@/shared/utils/provinceCoordinates";
 
 interface CoverageProvinceDto {
-  id: number
-  name: string
-  displayName: string | null
-  isActive?: boolean
+  id: number;
+  name: string;
+  displayName?: string | null;
+  isActive?: boolean;
 }
 
 interface CoveragePortDto {
-  id: number
-  name: string
-  provinceId: number | null
-  isActive: boolean
-  inCharge: boolean
-}
-
-interface CoveragePortOptionDto {
-  id: number
-  name: string
+  id: number;
+  name: string;
+  provinceId: number | null;
+  isActive: boolean;
+  inCharge: boolean;
 }
 
 export interface CoveragePort {
-  id: number
-  name: string
+  id: number;
+  name: string;
 }
 
 interface CoverageProvinceBase {
-  id: number
-  name: string
-  ports: CoveragePort[]
+  id: number;
+  name: string;
+  ports: CoveragePort[];
 }
 
 export interface MappedCoverageProvince extends CoverageProvinceBase {
-  coordinates: [number, number]
+  coordinates: [number, number];
 }
 
-export type UnmappedCoverageProvince = CoverageProvinceBase
+export type UnmappedCoverageProvince = CoverageProvinceBase;
 
 export interface CoverageNetwork {
-  mapped: MappedCoverageProvince[]
-  unmapped: UnmappedCoverageProvince[]
+  mapped: MappedCoverageProvince[];
+  unmapped: UnmappedCoverageProvince[];
 }
 
-async function getActiveProvinces(signal?: AbortSignal): Promise<CoverageProvinceDto[]> {
-  const response = await apiClient.get<ApiResponse<CoverageProvinceDto[]>>(
-    API_CONFIG.PROVINCES.ACTIVE,
-    { skipAuth: true, cache: 'no-store', signal }
-  )
-  if (!response.ok) throw new Error('Could not load provinces')
+export type CoverageRequest = (
+  endpoint: string,
+  signal?: AbortSignal,
+) => Promise<Pick<Response, "ok" | "status" | "json">>;
 
-  const result = await response.json()
-  if (result.success === false || !Array.isArray(result.data)) {
-    throw new Error('Invalid provinces response')
+const OPTIONS_LIMIT = 50;
+const PAGE_SIZE = 100;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isPositiveId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function isProvince(value: unknown): value is CoverageProvinceDto {
+  return isRecord(value) && isPositiveId(value.id) &&
+    typeof value.name === "string" && Boolean(value.name.trim()) &&
+    (value.displayName == null || typeof value.displayName === "string") &&
+    (value.isActive === undefined || typeof value.isActive === "boolean");
+}
+
+function isPort(value: unknown): value is CoveragePortDto {
+  return isRecord(value) && isPositiveId(value.id) &&
+    typeof value.name === "string" && Boolean(value.name.trim()) &&
+    (value.provinceId === null || isPositiveId(value.provinceId)) &&
+    typeof value.isActive === "boolean" && typeof value.inCharge === "boolean";
+}
+
+async function getActiveProvinces(
+  request: CoverageRequest,
+  signal?: AbortSignal,
+): Promise<CoverageProvinceDto[]> {
+  const response = await request(API_CONFIG.PROVINCES.ACTIVE, signal);
+  if (!response.ok) throw new Error("Could not load provinces");
+
+  const result: ApiResponse<unknown> = await response.json();
+  if (result?.success === false || !Array.isArray(result?.data) || !result.data.every(isProvince)) {
+    throw new Error("Invalid provinces response");
   }
-  return result.data
+  return result.data.filter((province) => province.isActive !== false);
 }
 
-async function getAllActivePorts(signal?: AbortSignal): Promise<CoveragePortDto[]> {
-  const ports: CoveragePortDto[] = []
+async function getActivePortsForProvince(
+  provinceId: number,
+  request: CoverageRequest,
+  signal?: AbortSignal,
+): Promise<CoveragePortDto[]> {
+  const ports: CoveragePortDto[] = [];
 
   for (let page = 0; ; page += 1) {
-    const response = await apiClient.get<ApiResponse<PageResponse<CoveragePortDto> & { hasNext: boolean }>>(
-      `${API_CONFIG.PORTS.ACTIVE}?page=${page}&size=100`,
-      { skipAuth: true, cache: 'no-store', signal }
-    )
-    if (!response.ok) throw new Error('Could not load ports')
+    const endpoint = `${API_CONFIG.PORTS.ACTIVE}?provinceId=${provinceId}&page=${page}&size=${PAGE_SIZE}`;
+    const response = await request(endpoint, signal);
+    if (!response.ok) throw new Error("Could not load ports");
 
-    const result = await response.json()
+    const result: ApiResponse<PageResponse<unknown> & { hasNext: boolean }> = await response.json();
+    const data = result?.data;
     if (
-      result.success === false ||
-      !Array.isArray(result.data?.content) ||
-      typeof result.data.hasNext !== 'boolean'
+      result?.success === false ||
+      !Array.isArray(data?.content) ||
+      !data.content.every(isPort) ||
+      data.content.some((port) => port.provinceId !== provinceId) ||
+      typeof data.hasNext !== "boolean" ||
+      (data.hasNext && data.content.length === 0) ||
+      (data.page !== undefined && data.page !== page)
     ) {
-      throw new Error('Invalid ports response')
+      throw new Error("Invalid ports response");
     }
 
-    ports.push(...result.data.content)
-    if (!result.data.hasNext) return ports
+    ports.push(...data.content);
+    if (!data.hasNext) return ports;
   }
 }
 
-async function getInChargePorts(signal?: AbortSignal): Promise<CoveragePortDto[]> {
-  const response = await apiClient.get<ApiResponse<CoveragePortOptionDto[]>>(
-    `${API_CONFIG.PORTS.OPTIONS}?inChargeOnly=true&limit=50`,
-    { skipAuth: true, cache: 'no-store', signal }
-  )
-  if (!response.ok) throw new Error('Could not load ports')
+interface CoveragePortOption {
+  id: number;
+  name: string;
+  provinceName: string | null;
+}
 
-  const result = await response.json()
+function isPortOption(value: unknown): value is CoveragePortOption {
+  return isRecord(value) && isPositiveId(value.id) &&
+    typeof value.name === "string" && Boolean(value.name.trim()) &&
+    (typeof value.provinceName === "string" || value.provinceName === null);
+}
+
+async function getLegacyCoveragePorts(
+  provincesPromise: Promise<CoverageProvinceDto[]>,
+  request: CoverageRequest,
+  signal?: AbortSignal,
+): Promise<CoveragePortDto[]> {
+  const endpoint = `${API_CONFIG.PORTS.OPTIONS}?inChargeOnly=true&limit=${OPTIONS_LIMIT}`;
+  const [provinces, response] = await Promise.all([provincesPromise, request(endpoint, signal)]);
+  if (!response.ok) throw new Error("Could not load ports");
+
+  const result: ApiResponse<unknown> = await response.json();
+  if (result?.success === false || !Array.isArray(result?.data) || !result.data.every(isPortOption)) {
+    throw new Error("Invalid ports response");
+  }
+
+  // These raw names come from the same province relation as the province list.
+  const provinceIds = new Map(provinces.map((province) => [province.name, province.id]));
   if (
-    result.success === false ||
-    !Array.isArray(result.data) ||
-    result.data.some((option) => !Number.isInteger(option.id) || option.id <= 0)
+    result.data.length >= OPTIONS_LIMIT ||
+    provinceIds.size !== provinces.length ||
+    result.data.some((port) => port.provinceName !== null && !provinceIds.has(port.provinceName))
   ) {
-    throw new Error('Invalid ports response')
+    const lists = await Promise.all(
+      provinces.map(({ id }) => getActivePortsForProvince(id, request, signal)),
+    );
+    return lists.flat();
   }
 
-  // Options are capped at 50. A full page might hide more in-charge ports.
-  if (result.data.length === 50) return getAllActivePorts(signal)
-  if (result.data.length === 0) return []
+  return result.data.map((port) => ({
+    id: port.id,
+    name: port.name,
+    provinceId: port.provinceName === null ? null : provinceIds.get(port.provinceName) ?? null,
+    isActive: true,
+    inCharge: true,
+  }));
+}
 
-  const options = result.data
-  const ports = new Array<CoveragePortDto>(options.length)
-  let nextIndex = 0
-
-  const loadDetails = async () => {
-    while (nextIndex < options.length) {
-      const index = nextIndex++
-      const option = options[index]
-      const detailResponse = await apiClient.get<ApiResponse<CoveragePortDto>>(
-        API_CONFIG.PORTS.BY_ID(option.id),
-        { skipAuth: true, cache: 'no-store', signal }
-      )
-      if (!detailResponse.ok) throw new Error('Could not load port details')
-
-      const detail = await detailResponse.json()
-      if (detail.success === false || detail.data?.id !== option.id) {
-        throw new Error('Invalid port details response')
-      }
-      ports[index] = detail.data
-    }
+async function getCoveragePorts(
+  provinces: Promise<CoverageProvinceDto[]>,
+  request: CoverageRequest,
+  signal?: AbortSignal,
+): Promise<CoveragePortDto[]> {
+  const response = await request(API_CONFIG.PORTS.COVERAGE, signal);
+  // Older backends match this path as a numeric port ID and can return 500.
+  if (response.status === 404 || response.status === 500) {
+    return getLegacyCoveragePorts(provinces, request, signal);
   }
+  if (!response.ok) throw new Error("Could not load ports");
 
-  await Promise.all(Array.from({ length: Math.min(6, options.length) }, loadDetails))
-  return ports
+  const result: ApiResponse<unknown> = await response.json();
+  if (result?.success === false || !Array.isArray(result?.data) || !result.data.every(isPort)) {
+    throw new Error("Invalid ports response");
+  }
+  return result.data;
 }
 
 export function buildCoverageNetwork(
   provinces: CoverageProvinceDto[],
-  ports: CoveragePortDto[]
+  ports: CoveragePortDto[],
 ): CoverageNetwork {
-  const portsByProvince = new Map<number, CoveragePort[]>()
+  const portsByProvince = new Map<number, CoveragePort[]>();
+  const portIds = new Set<number>();
 
   for (const port of ports) {
     if (
@@ -141,44 +194,60 @@ export function buildCoverageNetwork(
       port.inCharge !== true ||
       !Number.isInteger(port.provinceId) ||
       (port.provinceId ?? 0) <= 0 ||
-      !port.name?.trim()
-    ) continue
+      !port.name?.trim() ||
+      portIds.has(port.id)
+    )
+      continue;
 
-    const provinceId = port.provinceId as number
-    const provincePorts = portsByProvince.get(provinceId) ?? []
-    provincePorts.push({ id: port.id, name: port.name.trim() })
-    portsByProvince.set(provinceId, provincePorts)
+    portIds.add(port.id);
+    const provinceId = port.provinceId as number;
+    const provincePorts = portsByProvince.get(provinceId) ?? [];
+    provincePorts.push({ id: port.id, name: port.name.trim() });
+    portsByProvince.set(provinceId, provincePorts);
   }
 
-  const mapped: MappedCoverageProvince[] = []
-  const unmapped: UnmappedCoverageProvince[] = []
+  const mapped: MappedCoverageProvince[] = [];
+  const unmapped: UnmappedCoverageProvince[] = [];
 
   for (const province of provinces) {
-    if (province.isActive === false) continue
-    const provincePorts = portsByProvince.get(province.id)
-    if (!provincePorts?.length) continue
+    if (province.isActive === false) continue;
+    const provincePorts = portsByProvince.get(province.id);
+    if (!provincePorts?.length) continue;
 
-    const name = province.displayName?.trim() || province.name?.trim()
-    if (!name) continue
+    const name = province.displayName?.trim() || province.name?.trim();
+    if (!name) continue;
 
-    const portsForDisplay = provincePorts.sort((a, b) => a.name.localeCompare(b.name))
+    const portsForDisplay = provincePorts.sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
     const coordinates = [province.displayName, province.name]
       .filter((candidate): candidate is string => Boolean(candidate?.trim()))
       .map(getProvinceCoordinates)
-      .find(([longitude, latitude]) => longitude !== 0 && latitude !== 0)
+      .find(([longitude, latitude]) => longitude !== 0 && latitude !== 0);
 
     if (coordinates) {
-      mapped.push({ id: province.id, name, coordinates, ports: portsForDisplay })
+      mapped.push({
+        id: province.id,
+        name,
+        coordinates,
+        ports: portsForDisplay,
+      });
     } else {
-      unmapped.push({ id: province.id, name, ports: portsForDisplay })
+      unmapped.push({ id: province.id, name, ports: portsForDisplay });
     }
   }
 
-  return { mapped, unmapped }
+  return { mapped, unmapped };
 }
 
-export async function loadCoverage(signal?: AbortSignal): Promise<CoverageNetwork> {
-  const provinces = await getActiveProvinces(signal)
-  const ports = await getInChargePorts(signal)
-  return buildCoverageNetwork(provinces, ports)
+export async function loadCoverage(
+  request: CoverageRequest,
+  signal?: AbortSignal,
+): Promise<CoverageNetwork> {
+  const provinces = getActiveProvinces(request, signal);
+  const [activeProvinces, ports] = await Promise.all([
+    provinces,
+    getCoveragePorts(provinces, request, signal),
+  ]);
+  return buildCoverageNetwork(activeProvinces, ports);
 }

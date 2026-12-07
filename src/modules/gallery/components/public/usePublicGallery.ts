@@ -19,14 +19,6 @@ export function usePublicGallery(serviceTypeId: number, commodityId?: number) {
   const key = `${scope}:${page}:${retryKey}`;
   useEffect(() => {
     const controller = new AbortController();
-    setResult({
-      key,
-      images: [],
-      total: 0,
-      pages: 0,
-      loading: true,
-      error: null,
-    });
     publicGalleryService
       .listPublicImages(
         { serviceTypeId, commodityId, page, size: 6 },

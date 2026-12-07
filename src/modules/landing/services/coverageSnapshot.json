@@ -1,0 +1,314 @@
+{
+  "network": {
+    "mapped": [
+      {
+        "id": 91,
+        "name": "An Giang",
+        "coordinates": [
+          105.57572,
+          10.446396
+        ],
+        "ports": [
+          {
+            "id": 36043,
+            "name": "MY THOI PORT"
+          }
+        ]
+      },
+      {
+        "id": 92,
+        "name": "Can Tho",
+        "coordinates": [
+          106.298168,
+          9.58847
+        ],
+        "ports": [
+          {
+            "id": 35987,
+            "name": "CAN THO PORT"
+          },
+          {
+            "id": 36016,
+            "name": "HAU GIANG PORT (VINALINES)"
+          }
+        ]
+      },
+      {
+        "id": 48,
+        "name": "Da Nang",
+        "coordinates": [
+          108.739287,
+          15.398639
+        ],
+        "ports": [
+          {
+            "id": 48057,
+            "name": "CHU LAI PORT"
+          }
+        ]
+      },
+      {
+        "id": 75,
+        "name": "Dong Nai",
+        "coordinates": [
+          108.08,
+          11
+        ],
+        "ports": [
+          {
+            "id": 35992,
+            "name": "DONG NAI PORT"
+          },
+          {
+            "id": 62,
+            "name": "GO DAU A TERMINAL"
+          },
+          {
+            "id": 63,
+            "name": "GO DAU B TERMINAL"
+          },
+          {
+            "id": 36042,
+            "name": "LONG THANH PORT"
+          },
+          {
+            "id": 48062,
+            "name": "VINH HUNG PORT"
+          }
+        ]
+      },
+      {
+        "id": 52,
+        "name": "Gia Lai",
+        "coordinates": [
+          109.299418,
+          13.829998
+        ],
+        "ports": [
+          {
+            "id": 42,
+            "name": "QUY NHON PORT"
+          },
+          {
+            "id": 54,
+            "name": "TAN CANG MIEN TRUNG PORT"
+          },
+          {
+            "id": 55,
+            "name": "THI NAI PORT"
+          }
+        ]
+      },
+      {
+        "id": 42,
+        "name": "Ha Tinh",
+        "coordinates": [
+          106.510723,
+          17.959937
+        ],
+        "ports": [
+          {
+            "id": 37,
+            "name": "VUNG ANG PORT"
+          }
+        ]
+      },
+      {
+        "id": 31,
+        "name": "Hai Phong",
+        "coordinates": [
+          106.909849,
+          20.796868
+        ],
+        "ports": [
+          {
+            "id": 50,
+            "name": "HAI PHONG PORT"
+          },
+          {
+            "id": 48074,
+            "name": "VIP GREEN PORT HP"
+          }
+        ]
+      },
+      {
+        "id": 79,
+        "name": "Ho Chi Minh",
+        "coordinates": [
+          107.260964,
+          10.4751
+        ],
+        "ports": [
+          {
+            "id": 2,
+            "name": "CUA NGO SAI GON PORT"
+          },
+          {
+            "id": 48061,
+            "name": "GO GIA ANCHORAGE"
+          },
+          {
+            "id": 48,
+            "name": "NHA BE ANCHORAGE"
+          },
+          {
+            "id": 5,
+            "name": "PTSC PHU MY PORT"
+          },
+          {
+            "id": 61,
+            "name": "SAI GON PORT"
+          },
+          {
+            "id": 4,
+            "name": "SOUTHERN STEEL PORT"
+          },
+          {
+            "id": 47,
+            "name": "SP-ITC PHU HUU"
+          },
+          {
+            "id": 36054,
+            "name": "SP-PSA INTERNATIONAL PORT"
+          },
+          {
+            "id": 3,
+            "name": "THI VAI GENERAL PORT"
+          },
+          {
+            "id": 6,
+            "name": "THI VAI INTERNATIONAL PORT"
+          },
+          {
+            "id": 1,
+            "name": "THIENG LIENG ANCHORAGE"
+          }
+        ]
+      },
+      {
+        "id": 46,
+        "name": "Hue",
+        "coordinates": [
+          108.19492855700008,
+          16.209770062000075
+        ],
+        "ports": [
+          {
+            "id": 38,
+            "name": "CHAN MAY PORT"
+          }
+        ]
+      },
+      {
+        "id": 56,
+        "name": "Khanh Hoa",
+        "coordinates": [
+          109.461776,
+          12.6484
+        ],
+        "ports": [
+          {
+            "id": 36024,
+            "name": "BA NGOI"
+          },
+          {
+            "id": 48064,
+            "name": "BAC VAN PHONG PORT"
+          },
+          {
+            "id": 48063,
+            "name": "NAM VAN PHONG PORT"
+          }
+        ]
+      },
+      {
+        "id": 40,
+        "name": "Nghe An",
+        "coordinates": [
+          105.805989,
+          19.274381
+        ],
+        "ports": [
+          {
+            "id": 36,
+            "name": "CUA LO PORT"
+          },
+          {
+            "id": 48059,
+            "name": "SONGLAM INTERNATIONAL PORT"
+          }
+        ]
+      },
+      {
+        "id": 51,
+        "name": "Quang Ngai",
+        "coordinates": [
+          109.083977,
+          14.672209
+        ],
+        "ports": [
+          {
+            "id": 41,
+            "name": "GEMADEPT TERMINAL, DUNG QUAT"
+          },
+          {
+            "id": 48058,
+            "name": "HAO HUNG PORT, DUNGQUAT"
+          },
+          {
+            "id": 53,
+            "name": "PTSC TERMINAL , DUNG QUAT"
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "name": "Quang Ninh",
+        "coordinates": [
+          108.088991,
+          21.48497
+        ],
+        "ports": [
+          {
+            "id": 34,
+            "name": "CAI LAN PORT"
+          },
+          {
+            "id": 48060,
+            "name": "CAM PHA ANCHORAGE"
+          }
+        ]
+      },
+      {
+        "id": 80,
+        "name": "Tay Ninh",
+        "coordinates": [
+          106.748357,
+          10.525201
+        ],
+        "ports": [
+          {
+            "id": 60,
+            "name": "LONG AN INTERNATIONAL PORT"
+          }
+        ]
+      },
+      {
+        "id": 38,
+        "name": "Thanh Hoa",
+        "coordinates": [
+          106.07595,
+          20.062722
+        ],
+        "ports": [
+          {
+            "id": 35,
+            "name": "NGHI SON PORT"
+          }
+        ]
+      }
+    ],
+    "unmapped": []
+  },
+  "fetchedAt": "2026-12-07T15:03:00.372Z"
+}

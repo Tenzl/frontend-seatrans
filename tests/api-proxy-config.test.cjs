@@ -43,10 +43,10 @@ for (const base of [undefined, '', '/', '   ']) {
   })
 }
 
-test('explicit public backend remains backwards compatible and is normalized', () => {
+test('legacy public backend configuration cannot move session cookies away from the BFF', () => {
   const { API_CONFIG } = application({ NEXT_PUBLIC_API_BASE_URL: ' https://old-api.test/api/v1/ ' })
     .load('src/shared/config/api.config.ts')
-  assert.equal(API_CONFIG.API_URL, 'https://old-api.test/api/v1')
+  assert.equal(API_CONFIG.API_URL, '/api/v1')
 })
 
 test('proxy imports without a public base and forwards query to the private backend', async () => {
@@ -92,10 +92,10 @@ test('private proxy target wins over legacy public origin and preserves request 
       return Response.json({ success: true })
     })
   const route = app.load('app/api/proxy/[...path]/route.ts')
-  await route.POST(new Request('https://site.test/api/proxy/v1/inquiries', { method: 'POST', body: '{"portId":7}' }), {
-    params: Promise.resolve({ path: ['v1', 'inquiries'] }),
+  await route.POST(new Request('https://site.test/api/proxy/v1/inquiries/submissions/prepare', { method: 'POST', body: '{"portId":7}' }), {
+    params: Promise.resolve({ path: ['v1', 'inquiries', 'submissions', 'prepare'] }),
   })
-  assert.equal(called.url, 'https://backend.test/api/v1/inquiries')
+  assert.equal(called.url, 'https://backend.test/api/v1/inquiries/submissions/prepare')
   assert.equal(new TextDecoder().decode(called.options.body), '{"portId":7}')
 })
 
@@ -116,7 +116,28 @@ test('article metadata uses an absolute backend URL when browser API is same-ori
 test('production rewrites route through the local API proxy', async () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../next.config.js'), 'utf8')
   const module = { exports: {} }
-  vm.runInNewContext(source, { module, process: { env: { NODE_ENV: 'production', API_PROXY_TARGET: 'https://backend.test/api/v1/' } } })
+  vm.runInNewContext(source, { module, require, __dirname: path.resolve(__dirname, '..'), process: { env: { NODE_ENV: 'production', API_PROXY_TARGET: 'https://backend.test/api/v1/' } } })
   const [rewrite] = await module.exports.rewrites()
   assert.equal(rewrite.destination, '/api/proxy/:path*')
+})
+
+test('proxy preserves separate session cookies and never caches auth responses', async () => {
+  const upstreamHeaders = new Headers()
+  upstreamHeaders.append('set-cookie', 'auth_token=session; HttpOnly; Secure; SameSite=Lax; Path=/')
+  upstreamHeaders.append('set-cookie', 'oauth_state=; Max-Age=0; HttpOnly; Path=/')
+  const app = application({ API_PROXY_TARGET: 'https://backend.test' }, async () => Response.json({ success: true }, { headers: upstreamHeaders }))
+  const route = app.load('app/api/proxy/[...path]/route.ts')
+  const response = await route.POST(new Request('https://site.test/api/v1/auth/login', { method: 'POST', body: '{}' }), { params: Promise.resolve({ path: ['v1', 'auth', 'login'] }) })
+  assert.equal(response.headers.getSetCookie().length, 2)
+  assert.match(response.headers.getSetCookie()[0], /HttpOnly/)
+  assert.equal(response.headers.get('cache-control'), 'private, no-store')
+})
+
+test('oversized prepare requests stop before contacting the backend', async () => {
+  let fetched = false
+  const app = application({ API_PROXY_TARGET: 'https://backend.test' }, async () => { fetched = true; return Response.json({}) })
+  const route = app.load('app/api/proxy/[...path]/route.ts')
+  const response = await route.POST(new Request('https://site.test/api/v1/inquiries/submissions/prepare', { method: 'POST', body: 'x'.repeat(256 * 1024 + 1) }), { params: Promise.resolve({ path: ['v1', 'inquiries', 'submissions', 'prepare'] }) })
+  assert.equal(response.status, 413)
+  assert.equal(fetched, false)
 })

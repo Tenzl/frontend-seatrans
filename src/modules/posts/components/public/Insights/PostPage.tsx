@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type Variants,
+} from "framer-motion";
 import {
   ArrowRight,
   ChevronLeft,
@@ -77,7 +82,11 @@ function PostByline({ post }: { post: Post }) {
 const slideVariants: Variants = {
   enter: (direction: number) => ({ x: direction * 100 + "%", opacity: 0 }),
   active: { x: "0%", opacity: 1, zIndex: 1 },
-  exit: (direction: number) => ({ x: direction * -100 + "%", opacity: 0, zIndex: 0 }),
+  exit: (direction: number) => ({
+    x: direction * -100 + "%",
+    opacity: 0,
+    zIndex: 0,
+  }),
 };
 
 const cardVariants: Variants = {
@@ -127,7 +136,8 @@ function PostVisual({
 
   const step = (direction: number) => {
     setSlide(({ index }) => ({
-      index: (index % images.length + direction + images.length) % images.length,
+      index:
+        ((index % images.length) + direction + images.length) % images.length,
       direction,
     }));
   };
@@ -150,12 +160,14 @@ function PostVisual({
             initial="enter"
             animate="active"
             exit="exit"
-            transition={reduceMotion
-              ? { duration: 0 }
-              : {
-                  x: { type: "spring", stiffness: 300, damping: 30 },
-                  opacity: { duration: 0.2 },
-                }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : {
+                    x: { type: "spring", stiffness: 300, damping: 30 },
+                    opacity: { duration: 0.2 },
+                  }
+            }
             className="absolute inset-0"
           >
             <Image
@@ -164,9 +176,11 @@ function PostVisual({
               fill
               priority={featured && index === 0}
               unoptimized={!optimizeImage}
-              sizes={featured
-                ? "(min-width: 768px) 50vw, 100vw"
-                : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
+              sizes={
+                featured
+                  ? "(min-width: 768px) 50vw, 100vw"
+                  : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              }
               className="object-cover"
             />
           </motion.div>
@@ -194,7 +208,10 @@ function PostVisual({
           ))}
         </div>
         {post.readingTime && (
-          <Badge variant="secondary" className="shrink-0 gap-1.5 rounded-full bg-card/95 py-1 text-card-foreground">
+          <Badge
+            variant="secondary"
+            className="shrink-0 gap-1.5 rounded-full bg-card/95 py-1 text-card-foreground"
+          >
             <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
             {post.readingTime} min read
           </Badge>
@@ -202,16 +219,36 @@ function PostVisual({
       </div>
 
       {images.length > 1 && (
-        <div role="group" aria-label="Article images" className="pointer-events-none absolute inset-0 z-20">
+        <div
+          role="group"
+          aria-label="Article images"
+          className="pointer-events-none absolute inset-0 z-20"
+        >
           <div className="absolute inset-x-2 top-1/2 flex -translate-y-1/2 justify-between transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100">
-            <Button type="button" variant="ghost" size="icon" className={carouselButtonClass} aria-label="Previous image" onClick={() => step(-1)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={carouselButtonClass}
+              aria-label="Previous image"
+              onClick={() => step(-1)}
+            >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </Button>
-            <Button type="button" variant="ghost" size="icon" className={carouselButtonClass} aria-label="Next image" onClick={() => step(1)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={carouselButtonClass}
+              aria-label="Next image"
+              onClick={() => step(1)}
+            >
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
-          <span aria-live="polite" className="sr-only">Image {index + 1} of {images.length}</span>
+          <span aria-live="polite" className="sr-only">
+            Image {index + 1} of {images.length}
+          </span>
           {images.length <= 8 ? (
             <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 rounded-full bg-black/65 px-1">
               {images.map((url, target) => (
@@ -221,14 +258,28 @@ function PostVisual({
                   className="pointer-events-auto grid h-7 w-6 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   aria-label={`Go to image ${target + 1}`}
                   aria-current={index === target ? "true" : undefined}
-                  onClick={() => target !== index && setSlide({ index: target, direction: Math.sign(target - index) })}
+                  onClick={() =>
+                    target !== index &&
+                    setSlide({
+                      index: target,
+                      direction: Math.sign(target - index),
+                    })
+                  }
                 >
-                  <span className={cn("block h-1.5 rounded-full motion-safe:transition-[width,background-color]", index === target ? "w-4 bg-white" : "w-1.5 bg-white/60")} />
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full motion-safe:transition-[width,background-color]",
+                      index === target ? "w-4 bg-white" : "w-1.5 bg-white/60",
+                    )}
+                  />
                 </button>
               ))}
             </div>
           ) : (
-            <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-xs text-white" aria-hidden="true">
+            <span
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 px-3 py-1 text-xs text-white"
+              aria-hidden="true"
+            >
               {index + 1} / {images.length}
             </span>
           )}
@@ -238,7 +289,13 @@ function PostVisual({
   );
 }
 
-function PostCard({ post, featured = false }: { post: Post; featured?: boolean }) {
+function PostCard({
+  post,
+  featured = false,
+}: {
+  post: Post;
+  featured?: boolean;
+}) {
   const reduceMotion = Boolean(useReducedMotion());
   const Heading = featured ? motion.h2 : motion.h3;
 
@@ -272,7 +329,9 @@ function PostCard({ post, featured = false }: { post: Post; featured?: boolean }
           variants={reduceMotion ? undefined : itemVariants}
           className={cn(
             "font-bold tracking-[-0.02em] group-hover/card:text-primary group-focus-within/card:text-primary",
-            featured ? "text-2xl leading-tight sm:text-3xl lg:text-4xl" : "text-xl leading-snug",
+            featured
+              ? "text-2xl leading-tight sm:text-3xl lg:text-4xl"
+              : "text-xl leading-snug",
           )}
         >
           {post.title}
@@ -301,9 +360,15 @@ function PostCard({ post, featured = false }: { post: Post; featured?: boolean }
             size="sm"
             className="gap-2 after:absolute after:inset-0 after:z-[5] after:rounded-2xl focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-2"
           >
-            <Link href={`/insights/${post.id}`} aria-label={`Read article: ${post.title}`}>
+            <Link
+              href={`/insights/${post.id}`}
+              aria-label={`Read article: ${post.title}`}
+            >
               Read article
-              <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover/card:translate-x-0.5" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover/card:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </Button>
         </motion.div>
@@ -324,10 +389,21 @@ export function PostsPage({
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [results, setResults] = useState<PostsPage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [response, setResponse] = useState<{
+    key: string;
+    results: PostsPage | null;
+    error: boolean;
+  } | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const requestKey = JSON.stringify([
+    page,
+    category,
+    debouncedSearch,
+    retryKey,
+  ]);
+  const loading = response?.key !== requestKey;
+  const results = loading ? null : response.results;
+  const error = loading ? false : response.error;
 
   useEffect(() => {
     let active = true;
@@ -363,22 +439,21 @@ export function PostsPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(false);
     postService
       .getPublishedPostsPage(
         { page, size: PAGE_SIZE, category, q: debouncedSearch },
         controller.signal,
       )
-      .then(setResults)
-      .catch((cause) => {
-        if (cause?.name !== "AbortError") setError(true);
+      .then((results) => {
+        if (!controller.signal.aborted)
+          setResponse({ key: requestKey, results, error: false });
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+      .catch((cause) => {
+        if (!controller.signal.aborted && cause?.name !== "AbortError")
+          setResponse({ key: requestKey, results: null, error: true });
       });
     return () => controller.abort();
-  }, [page, category, debouncedSearch, retryKey]);
+  }, [page, category, debouncedSearch, retryKey, requestKey]);
 
   const lead =
     !category && !debouncedSearch && page === 0

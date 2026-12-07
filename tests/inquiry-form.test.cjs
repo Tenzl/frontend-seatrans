@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ts = require('typescript')
-const file = path.join(__dirname, '../src/modules/service-types/components/admin/sections/inquiryForm.ts')
+const file = path.join(__dirname, '../src/modules/service-types/components/public/sections/inquiryForm.ts')
 const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText

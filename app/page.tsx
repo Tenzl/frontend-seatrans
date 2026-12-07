@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import HomePageClient from './HomePageClient'
+import { OperationsCoverage } from './OperationsCoverage'
 
 export const metadata: Metadata = {
   title: 'Seatrans - Maritime Logistics Solutions',
@@ -21,5 +22,9 @@ export const metadata: Metadata = {
 }
 
 export default function HomePage() {
-  return <HomePageClient />
+  return (
+    <HomePageClient>
+      <OperationsCoverage />
+    </HomePageClient>
+  )
 }

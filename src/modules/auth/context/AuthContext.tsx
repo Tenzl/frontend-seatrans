@@ -1,99 +1,151 @@
-'use client'
-
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { toast } from 'sonner'
-import { User } from '@/shared/types/dashboard'
-import { authService } from '../services/authService'
-
+"use client";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  type ReactNode,
+} from "react";
+import type { User } from "@/modules/auth/types";
+import { authService } from "../services/authService";
 interface AuthContextType {
-  user: User | null
-  isAuthenticated: boolean
-  isLoading: boolean
-  login: (email: string, password: string, remember?: boolean) => Promise<{ success: boolean; message?: string }>
-  register: (email: string, fullName: string, password: string, phone?: string, company?: string) => Promise<{ success: boolean; message?: string }>
-  logout: () => void
-  refreshUser: () => Promise<void>
-  profileComplete: boolean
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  authError: string | null;
+  profileComplete: boolean;
+  login: (
+    identifier: string,
+    password: string,
+    remember?: boolean,
+  ) => Promise<{ success: boolean; message?: string }>;
+  register: (
+    email: string,
+    fullName: string,
+    password: string,
+    phone?: string,
+    company?: string,
+  ) => Promise<{ success: boolean; message?: string }>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
-
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  // Check if user is already logged in on mount
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setLoading] = useState(true);
+  const [authError, setError] = useState<string | null>(null);
+  const generation = useRef(0);
+  const loadSession = useCallback(async () => {
+    const current = ++generation.current;
+    try {
+      const result = await authService.getCurrentUser();
+      if (current === generation.current)
+        setUser(result.success ? result.data : null);
+    } catch {
+      if (current === generation.current) {
+        setUser(null);
+        setError("Unable to verify your session. Please retry.");
+      }
+    } finally {
+      if (current === generation.current) setLoading(false);
+    }
+  }, []);
+  const refreshUser = useCallback(async () => {
+    setError(null);
+    await loadSession();
+  }, [loadSession]);
   useEffect(() => {
-    const storedUser = authService.getUser()
-    if (storedUser) {
-      setUser(storedUser)
+    const current = ++generation.current;
+    void authService
+      .getCurrentUser()
+      .then((result) => {
+        if (current === generation.current)
+          setUser(result.success ? result.data : null);
+      })
+      .catch(() => {
+        if (current === generation.current) {
+          setUser(null);
+          setError("Unable to verify your session. Please retry.");
+        }
+      })
+      .finally(() => {
+        if (current === generation.current) setLoading(false);
+      });
+    return () => {
+      if (current === generation.current) generation.current = current + 1;
+    };
+  }, []);
+  const login = async (
+    identifier: string,
+    password: string,
+    remember = true,
+  ) => {
+    const result = await authService.login(identifier, password, remember);
+    ++generation.current;
+    setError(null);
+    setUser(result.success ? (result.data?.user ?? null) : null);
+    setLoading(false);
+    return result;
+  };
+  const register = async (
+    email: string,
+    fullName: string,
+    password: string,
+    phone?: string,
+    company?: string,
+  ) => {
+    const result = await authService.register(
+      email,
+      fullName,
+      password,
+      phone,
+      company,
+    );
+    ++generation.current;
+    setError(null);
+    setUser(result.success ? (result.data?.user ?? null) : null);
+    setLoading(false);
+    return result;
+  };
+  const logout = async () => {
+    ++generation.current;
+    setUser(null);
+    setError(null);
+    setLoading(false);
+    try {
+      await authService.logout();
+      window.location.assign("/");
+    } catch {
+      setError("Could not end your session. Please retry logging out.");
     }
-    setIsLoading(false)
-  }, [])
-
-  const refreshUser = async () => {
-    const response = await authService.getCurrentUser()
-    if (response.success && response.data) {
-      setUser(response.data)
-    }
-  }
-
-  useEffect(() => {
-    if (authService.isAuthenticated()) {
-      refreshUser()
-    }
-  }, [])
-
-  const login = async (email: string, password: string, remember = true) => {
-    const response = await authService.login(email, password, remember)
-    if (response.success && response.data) {
-      setUser(response.data.user)
-      return { success: true }
-    }
-    return { success: false, message: response.message }
-  }
-
-  const register = async (email: string, fullName: string, password: string, phone?: string, company?: string) => {
-    const response = await authService.register(email, fullName, password, phone, company)
-    if (response.success && response.data) {
-      setUser(response.data.user)
-      return { success: true }
-    }
-    return { success: false, message: response.message }
-  }
-
-  const logout = () => {
-    authService.logout()
-    setUser(null)
-    toast.success('Logged out successfully')
-  }
-
-  const profileComplete = !!(
-    user?.fullName && user?.company && user?.email && user?.phone
-  )
-
+  };
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated: !!user,
         isLoading,
+        authError,
         login,
         register,
         logout,
         refreshUser,
-        profileComplete,
+        profileComplete: !!(
+          user?.fullName &&
+          user.company &&
+          user.phone &&
+          user.email
+        ),
       }}
     >
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
-
 export function useAuth() {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("AuthProvider required");
+  return value;
 }

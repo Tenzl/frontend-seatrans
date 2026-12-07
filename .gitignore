@@ -53,3 +53,7 @@ next-env.d.ts
 
 # Tailwind compiled output
 src/index.css
+
+# Local build/review artifacts
+/.next-*/
+/.impeccable/

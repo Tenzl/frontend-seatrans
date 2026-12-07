@@ -13,7 +13,7 @@ function session() {
       data: { content: [], page: 0, size: 6, totalPages: 0, totalElements: 0 },
     });
   const context = vm.createContext({
-    Response,
+    Headers, Response,
     FormData,
     URLSearchParams,
     AbortController,
@@ -101,7 +101,7 @@ test("public gallery uses the shared flat DTO, commodity filter and authoritativ
   );
   assert.equal(result.content[0].commodityName, "Steel");
   assert.equal(result.totalPages, 3);
-  const url = new URL(s.requests[0].url);
+  const url = new URL(s.requests[0].url, 'https://site.test');
   assert.equal(url.pathname, "/api/v1/gallery/images");
   assert.equal(url.searchParams.get("commodityId"), "7");
   assert.equal(url.searchParams.get("page"), "1");
